@@ -1,0 +1,12 @@
+.DS_Store
+*.log
+*.swp
+.env
+/tmp/
+/rails-generated/
+/private_data/
+/submission_outputs/
+*.fasta
+*.fastq
+*.fq
+*.ann

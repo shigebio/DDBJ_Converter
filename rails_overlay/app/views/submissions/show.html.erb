@@ -1,0 +1,68 @@
+<h1>カラム対応付けとMSS情報</h1>
+<p><strong>CSV:</strong> <%= @csv.rows.length %> 配列 / <%= @csv.columns.length %> 列。原データは変更しません。</p>
+
+<section class="panel">
+  <h2>CSVの先頭5行</h2>
+  <div class="table-scroll">
+    <table><thead><tr><th>行</th><% @csv.columns.each do |column| %><th><%= column %></th><% end %></tr></thead>
+    <tbody><% @csv.rows.first(5).each_with_index do |row, index| %><tr><td><%= index + 2 %></td><% @csv.columns.each do |column| %><td><%= truncate(row[column], length: 65) %></td><% end %></tr><% end %></tbody></table>
+  </div>
+</section>
+
+<%= form_with url: export_submissions_path, method: :post do %>
+  <section class="panel">
+    <h2>1. 配列とエントリ名のカラム（必須）</h2>
+    <div class="form-grid">
+      <div><%= label_tag :entry_column, 'エントリID（最大32文字）' %><%= select_tag :entry_column, options_for_select(@csv.columns.map { |c| [c,c] }, @detected['entry_column']), required: true %></div>
+      <div><%= label_tag :sequence_column, '配列（IUPAC DNA）' %><%= select_tag :sequence_column, options_for_select(@csv.columns.map { |c| [c,c] }, @detected['sequence_column']), required: true %></div>
+    </div>
+  </section>
+  <section class="panel">
+    <h2>2. source のQualifier</h2>
+    <p class="muted">必須項目は常に使用。任意項目はチェックした場合だけ出力。取得元はCSV列または固定値です。</p>
+    <div class="table-scroll"><table>
+      <thead><tr><th>使用</th><th>DDBJ項目</th><th>取得方法</th><th>CSV列</th><th>固定値</th></tr></thead>
+      <tbody>
+      <% @fields.each do |field| %>
+        <tr>
+          <td><% if field.required %><strong>必須</strong><% else %><%= check_box_tag "mapping[#{field.key}][enabled]", '1', false, aria: { label: "#{field.key}を出力" } %><% end %></td>
+          <td><code><%= field.key %></code><div class="muted"><%= field.label %></div></td>
+          <td><%= select_tag "mapping[#{field.key}][mode]", options_for_select([['CSV列','column'],['固定値','constant']], field.default_mode) %></td>
+          <td><%= select_tag "mapping[#{field.key}][column]", options_for_select([['選択してください','']] + @csv.columns.map { |c| [c,c] }, @detected[field.key]), aria: { label: "#{field.key}のCSV列" } %></td>
+          <td><%= text_field_tag "mapping[#{field.key}][value]", field.default_value, placeholder: '共通値', aria: { label: "#{field.key}の固定値" } %></td>
+        </tr>
+      <% end %>
+      </tbody>
+    </table></div>
+  </section>
+  <section class="panel">
+    <h2>3. 生物学的Feature</h2>
+    <p class="caution">最初のバージョンはrRNAのみ対応。CDS・cytbの翻訳検証は未実装です。</p>
+    <div class="form-grid">
+      <div><%= label_tag 'feature_type', 'Feature' %><%= select_tag 'feature[type]', options_for_select([['rRNA（16S・12S等）','rRNA'],['付けない','none']], 'rRNA'), id: 'feature_type' %></div>
+      <div><%= label_tag 'feature_product', 'product（rRNA時は必須）' %><%= text_field_tag 'feature[product]', '16S ribosomal RNA', id: 'feature_product' %></div>
+      <div><%= label_tag 'feature_extent', '配列端の状態' %><%= select_tag 'feature[extent]', options_for_select([['両端とも部分配列','both'],['5′側が部分配列','five'],['3′側が部分配列','three'],['全領域','complete']], 'both'), id: 'feature_extent' %></div>
+    </div>
+  </section>
+  <section class="panel">
+    <h2>4. SUBMITTER（全配列共通・必須）</h2>
+    <p>登録者略記は <code>Family,I.</code> 形式。複数名はセミコロンで区切ってください。</p>
+    <div class="form-grid">
+      <% {ab_names: '登録者略記（複数可）',contact: '連絡担当者の氏名',email: 'メール',institute: '所属機関',department: '部局（任意）',country: '国',state: '都道府県（任意）',city: '市区町村（任意）',street: '住所（任意）',zip: '郵便番号（任意）'}.each do |key, label| %>
+        <div><%= label_tag "submitter_#{key}", label %><%= text_field_tag "submitter[#{key}]", key == :country ? 'Japan' : nil, id: "submitter_#{key}", required: %i[ab_names contact email institute country].include?(key) %></div>
+      <% end %>
+    </div>
+  </section>
+  <section class="panel">
+    <h2>5. REFERENCE（全配列共通・必須）</h2>
+    <div class="form-grid">
+      <div><%= label_tag 'reference_title', '論文タイトル（未発表でも必要）' %><%= text_field_tag 'reference[title]', nil, id: 'reference_title', required: true %></div>
+      <div><%= label_tag 'reference_ab_names', '著者略記（セミコロン区切り）' %><%= text_field_tag 'reference[ab_names]', nil, id: 'reference_ab_names', required: true %></div>
+      <div><%= label_tag 'reference_status', '掲載状況' %><%= select_tag 'reference[status]', options_for_select([['Unpublished','Unpublished'],['In press','In press'],['Published','Published']]), id: 'reference_status' %></div>
+      <% {year: '出版年（任意）',journal: '誌名（掲載決定以上では必須）',volume: '巻（Publishedで必須）',start_page: '開始ページ（Publishedで必須）',end_page: '終了ページ（Publishedで必須）'}.each do |key, label| %>
+        <div><%= label_tag "reference_#{key}", label %><%= text_field_tag "reference[#{key}]", nil, id: "reference_#{key}" %></div>
+      <% end %>
+    </div>
+  </section>
+  <div class="actions"><%= submit_tag '検証してMSSファイルを生成', class: 'primary' %></div>
+<% end %>

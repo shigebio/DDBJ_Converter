@@ -1,0 +1,3 @@
+entry_id,sequence,organism,collection_date,geo_loc_name,isolate
+Example_001,ACGTRYSWKMBDHVN,Hynobius kimurae,2026-05-01,Japan: Nagano,TEST001
+Example_002,ACGTRYSWKMBDHVA,Hynobius kimurae,2026-05-02,Japan: Nagano,TEST002
