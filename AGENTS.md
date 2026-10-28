@@ -3,7 +3,7 @@
 ## Purpose
 Develop a **local-only Ruby on Rails GUI** converting a UTF-8 CSV containing Sanger DNA sequences and metadata into files for DDBJ **Mass Submission System (MSS)**, designed for submissions exceeding 100 sequences. The first milestone supports rRNA (e.g. 16S/12S); do not enable CDS/cytb export until translation, frame, strand, genetic-code, and stop-codon validation are implemented.
 
-**Current repository structure:** This is a Rails overlay starter, not a generated runnable Rails application. Read `README.md`, `docs/ARCHITECTURE.md`, and `docs/ROADMAP.md` before editing. Do not claim Rails boots until a real Rails application has been generated, booted, and tested.
+**Current repository structure:** A conventional Rails 8.1.4 application is generated at repository root; the former overlay has been migrated without duplication. Read README.md, docs/ARCHITECTURE.md, and docs/ROADMAP.md before editing. Rails tests and local development boot have been verified in WSL/Docker; see docs/VALIDATION.md for exact scope. Native Windows and official DDBJ validation remain unverified.
 
 ## Scientific integrity requirements
 - Never fabricate, infer, substitute, or silently correct sample metadata, taxon, collection location/date, sequence, strand, coding frame, or accession numbers. Report errors explicitly with source CSV row and field.
@@ -21,11 +21,11 @@ Develop a **local-only Ruby on Rails GUI** converting a UTF-8 CSV containing San
 - UI should support mapping arbitrary CSV columns or user-provided constants to Qualifiers, opt-in optional fields, previews and reusable mapping profiles.
 
 ## Workflow
-- Current standalone tests: `ruby rails_overlay/test/lib/builder_test.rb`.
-- Windows bootstrap: `./bootstrap.ps1`; Unix bootstrap: `./bootstrap.sh`. Both generate a fresh `ddbj_mss_builder/` directory and must not overwrite an existing directory.
-- First implementation task: use `rails new` to create a normal Rails app **at repository root**, migrate overlay without duplication, retain AGENTS/docs, then run `bundle exec rails test` and confirm local boot. Do not handcraft Rails framework boilerplate.
+- Standalone tests: bundle exec ruby test/lib/builder_test.rb. Rails tests: bundle exec rails test. Autoload check: bundle exec rails zeitwerk:check.
+- Windows bootstrap: ./bootstrap.ps1; Unix bootstrap: bash bootstrap.sh. Both prepare dependencies and SQLite at repository root; they no longer generate an application or another directory.
+- Stage 0 is complete: rails new generated the root application, the overlay was migrated, and tests and local boot were verified. Keep the generated Rails structure and do not restore a duplicate overlay.
 - Prefer small feature branches and PRs; include tests for every scientific conversion rule. Report missing test/runtime/validator access accurately.
-- Next: Rails integration tests; official MSS validation; versioned Feature/Qualifier catalog; saved mapping profiles; explicit column-combination rules; CDS only after biological validation. See roadmap.
+- Next: extend Rails integration tests; official MSS validation; versioned Feature/Qualifier catalog; saved mapping profiles; explicit column-combination rules; CDS only after biological validation. See roadmap.
 
 ## Official references
 - https://www.ddbj.nig.ac.jp/ddbj/mss.html

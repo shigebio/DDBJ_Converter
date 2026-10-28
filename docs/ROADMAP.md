@@ -1,9 +1,34 @@
-# Codex development roadmap
+# 開発ロードマップ
 
-Stage 0 — Generate a conventional Rails project using rails new and migrate rails_overlay into the repository root, avoiding source duplication. Preserve AGENTS.md and docs. Run Ruby tests, Rails tests, and boot server locally. Report anything not tested.
+## Stage 0 — Railsアプリへの移行（完了）
 
-Stage 1 — Verify >=101 rows, original order, 5-column MSS annotation, COMMON metadata, rRNA coordinates and record separators. Run official DDBJ Validator/UME on generated synthetic examples, and document version, commands, results and failures. Add Rails integration tests.
+- rails newでリポジトリ直下にアプリを生成。
+- overlayを移行し、重複を削除。AGENTS.mdと設計資料を維持。
+- Railsテストと単体テスト、自動読込チェック、ローカル起動を確認。
+- bootstrapとCIを現在の構成に更新。
+- 検証環境・未確認事項は [VALIDATION.md](VALIDATION.md) を参照。
 
-Stage 2 — Versioned, documented INSDC/DDBJ Feature/Qualifier rules; required/optional distinction; opt-in optional fields; mapping arbitrary CSV columns/constants; reusable profiles storing only mapping information; user-approved combined-column expressions.
+## Stage 1 — 出力と公式検証
 
-Stage 3 — Only add CDS after genetic code/strand/frame/stop-codon/translation checks. Add multiple Features, large-file handling, cleanup, accession mapping to sample IDs. Do not implement automatic DDBJ submission, invented metadata, or public hosting without review.
+Rails結合テストで、101行の順序保持、5列アノテーション、COMMON、rRNA座標、レコード区切り、ダウンロードまでを確認済みです。
+
+残作業:
+
+- DDBJ公式Validator / UMEで架空の入力から生成したファイルを検証し、バージョン・コマンド・結果・失敗内容を記録。
+- CSVの試料IDがある場合のmanifestへの追跡情報追加。
+- 入力端数列・空行・フィールド位置などのCSV境界条件と、現行Qualifier規則の詳細確認。
+- Windowsネイティブ環境でセットアップと起動を確認。
+
+## Stage 2 — 対応付けと規則
+
+- バージョン付きINSDC / DDBJ Feature・Qualifierカタログ。
+- 必須・任意の区別と利用者による任意項目の選択。
+- CSV列と固定値の対応付けの拡充。
+- 試料データを含まないマッピングプロファイルの保存。
+- 利用者が明示した列結合ルール。
+
+## Stage 3 — 生物学的検証と運用
+
+CDSは遺伝暗号・鎖方向・読み枠・終止コドン・翻訳の検証を実装してから追加します。複数Feature、大きな入力、一時データ削除方針、アクセッション番号と試料IDの対応も対象です。
+
+自動DDBJ登録、試料メタデータの捏造・補完、未レビューの公開ホスティングは実装しません。

@@ -1,0 +1,17 @@
+<h1>MSSファイル生成結果</h1>
+<% if @errors.present? %>
+  <section class="panel"><h2>出力中止：<%= @errors.length %> 件のエラー</h2>
+    <p class="caution">CSVを修正して再読み込みしてください。無断で不正行を除外して部分出力しません。</p>
+    <ul class="errors"><% @errors.first(150).each do |message| %><li><%= message %></li><% end %></ul>
+    <% if @errors.length > 150 %><p>残り <%= @errors.length - 150 %> 件は非表示です。</p><% end %>
+    <p><%= link_to 'CSVを読み込み直す', root_path %></p>
+  </section>
+<% else %>
+  <section class="panel"><h2>生成完了：<%= @count %> 配列</h2>
+    <p>生成ファイルはMSS用の草案です。公式Validator / UMEで必ず検証してください。</p>
+    <p><%= link_to 'annotation.ann を保存', download_submission_path(filename: 'annotation.ann'), data: { turbo: false } %></p>
+    <p><%= link_to 'sequences.fasta を保存', download_submission_path(filename: 'sequences.fasta'), data: { turbo: false } %></p>
+    <p><%= link_to 'manifest.tsv を保存', download_submission_path(filename: 'manifest.tsv'), data: { turbo: false } %></p>
+  </section>
+<% end %>
+<% if @warnings.present? %><section class="panel"><h2>要確認：<%= @warnings.length %> 件</h2><ul><% @warnings.first(100).each do |message| %><li><%= message %></li><% end %></ul></section><% end %>

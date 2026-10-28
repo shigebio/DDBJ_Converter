@@ -10,3 +10,17 @@
 *.fastq
 *.fq
 *.ann
+
+# Ignore key files for decrypting credentials and more.
+/config/*.key
+
+
+# ローカル実行時のデータ・依存関係
+/.bundle/
+/vendor/bundle/
+/log/*
+!/log/.keep
+/storage/*
+!/storage/.keep
+/public/assets/
+/config/credentials*.yml.enc

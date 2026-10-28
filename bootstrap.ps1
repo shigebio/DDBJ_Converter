@@ -1,11 +1,15 @@
-param([string] $Target = 'ddbj_mss_builder')
 $ErrorActionPreference = 'Stop'
-Set-StrictMode -Version Latest
-$Root = Split-Path -Parent $MyInvocation.MyCommand.Path
-$TargetPath = Join-Path (Get-Location).Path $Target
-if (Test-Path -LiteralPath $TargetPath) { throw "Output directory already exists: $TargetPath" }
-if (-not (Get-Command rails -ErrorAction SilentlyContinue)) { throw 'Install Rails 8.1.4 first' }
-& rails _8.1.4_ new $Target --database=sqlite3 --skip-git
-if ($LASTEXITCODE -ne 0) { throw "rails new failed ($LASTEXITCODE)" }
-Copy-Item -Path (Join-Path $Root 'rails_overlay\*') -Destination $TargetPath -Recurse -Force
-Write-Host "Rails generated: $TargetPath"
+Push-Location $PSScriptRoot
+try {
+    # Railsアプリは生成済み。依存関係とSQLiteを準備する。
+    & bundle check
+    if ($LASTEXITCODE -ne 0) {
+        & bundle install
+        if ($LASTEXITCODE -ne 0) { throw 'bundle install に失敗しました' }
+    }
+    & bundle exec rails db:prepare
+    if ($LASTEXITCODE -ne 0) { throw 'データベースの準備に失敗しました' }
+    Write-Host '準備完了: bundle exec rails server -b 127.0.0.1'
+} finally {
+    Pop-Location
+}

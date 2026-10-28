@@ -1,11 +1,20 @@
-# Architecture
+# 設計
 
-A local Rails/ERB UI and a pure Ruby MSS builder. Each CSV row is one DDBJ entry, with no sequence deduplication. Output: headerless 5-column tab-separated annotation, MSS FASTA with // record terminators, and source-row manifest.
+リポジトリ直下にRails 8.1.4のアプリを配置しています。rails new . でフレームワークの構成を生成した後、従来のrails_overlay/を移行しました。二重管理を避けるためoverlayディレクトリは削除しています。
 
-Workflow: CSV upload → encoding/header checks → local temp file → row preview → column/constant mapping to source qualifiers → COMMON SUBMITTER/REFERENCE and rRNA settings → Ruby validation → file export and warnings → manual official DDBJ validation.
+- app/controllers/submissions_controller.rb: CSV受付、セッション単位の保存、検証呼出し、ダウンロード。
+- app/views/submissions/: 日本語ERB画面。Hotwireはimportmap経由でローカル配信します。
+- lib/ddbj_mss/: Railsに依存しないCSV解析、Qualifierカタログ、検証とMSS出力。
+- test/lib/: 変換処理の単体テスト。
+- test/integration/: CSVアップロードからファイル保存までのHTTP結合テスト。
+- storage/: SQLite。現段階ではマッピング保存用のテーブルはありません。
 
-No biological inference or silent corrections. Reject duplicate entry IDs, invalid DNA characters and missing required fields; preserve equal sequences. Current source Qualifier catalog is curated and incomplete. First version: rRNA or no feature, no CDS; user specifies partial status. Generated outputs are not officially validated.
+処理の流れは、CSV受付 → 文字コード・ヘッダー検査 → ローカル保存 → プレビュー → 対応付けと共通情報の入力 → Rubyによる検証 → ファイル生成 → 利用者による公式DDBJ検証です。
 
-Security: bind to 127.0.0.1. CSV remains locally under tmp/ddbj_mss_imports without automatic cleanup; never commit real research data.
+CSVの1行が1エントリとなり、同一配列を自動統合しません。配列は大文字化します。出力はヘッダーなし5列アノテーション、//終端のMSS配列、CSV行番号・ID・配列長・SHA-256のmanifestです。試料ID専用のmanifest列は今後の課題です。
 
-Next: generate real Rails app at root; test GUI requests; verify official MSS acceptance; versioned Feature/Qualifier catalog; mapping-profile persistence; explicit column combinations; multiple features; CDS translation/strand/frame checks; cleanup policy. See ROADMAP.md.
+CSVと出力の保存先はconfig.x.ddbj_import_root（標準: tmp/ddbj_mss_imports）です。32桁のランダムトークンをセッションに保持し、そのサブディレクトリだけを参照します。ダウンロードは固定の3ファイルだけに限定しています。再生成前に前回の出力を無効化し、検証エラーがあれば保存可能な出力を残しません。テストでは保存先を一時ディレクトリへ変更し、終了後に削除します。
+
+サーバーはループバックへバインドし、Hostヘッダーもlocalhostと127.0.0.1へ制限します。Rails標準のCSRF保護とERBのHTMLエスケープを利用します。マッピング・連絡先などのフォーム値はログから除外します。アップロードの上限は20 MBです。自動削除、公開ホスティング、公式Validator連携は未実装です。
+
+生成後の結果画面を通常のPOST応答として表示するため、生成フォームはTurboを無効化しています。ダウンロードリンクも通常のブラウザー遷移で扱います。サービス内に画面処理やHTTP依存を持ち込みません。
