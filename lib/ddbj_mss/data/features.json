@@ -1,0 +1,2076 @@
+{
+  "source": "https://docs.google.com/spreadsheets/d/1qosakEKo-y9JjwUO_OFcmGCUfssxhbFAm5NXUAnT3eM/",
+  "checked_on": "2026-10-29",
+  "notes": {
+    "1": "gene_synonymを使う場合、同じFeatureにgeneまたはlocus_tagが必要です。",
+    "2": "exceptionとtranslationは併用します。exception・pseudo・pseudogeneは同時使用しません。条件の自動判定は行いません。",
+    "3": "gap_typeがwithin scaffoldまたはrepeat within scaffoldの場合、linkage_evidenceが必要です。"
+  },
+  "features": [
+    {
+      "key": "assembly_gap",
+      "fields": [
+        {
+          "key": "estimated_length",
+          "requirement": "required",
+          "footnote": null
+        },
+        {
+          "key": "gap_type",
+          "requirement": "required",
+          "footnote": null
+        },
+        {
+          "key": "linkage_evidence",
+          "requirement": "conditional",
+          "footnote": "3"
+        }
+      ]
+    },
+    {
+      "key": "C_region",
+      "fields": [
+        {
+          "key": "allele",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "experiment",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene_synonym",
+          "requirement": "conditional",
+          "footnote": "1"
+        },
+        {
+          "key": "inference",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "locus_tag",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "note",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "pseudo",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "pseudogene",
+          "requirement": "optional",
+          "footnote": null
+        }
+      ]
+    },
+    {
+      "key": "CDS",
+      "fields": [
+        {
+          "key": "allele",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "artificial_location",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "circular_RNA",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "codon_start",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "EC_number",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "exception",
+          "requirement": "conditional",
+          "footnote": "2"
+        },
+        {
+          "key": "experiment",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "function",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene_synonym",
+          "requirement": "conditional",
+          "footnote": "1"
+        },
+        {
+          "key": "inference",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "locus_tag",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "note",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "operon",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "product",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "pseudo",
+          "requirement": "conditional",
+          "footnote": "2"
+        },
+        {
+          "key": "pseudogene",
+          "requirement": "conditional",
+          "footnote": "2"
+        },
+        {
+          "key": "ribosomal_slippage",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "translation",
+          "requirement": "conditional",
+          "footnote": "2"
+        },
+        {
+          "key": "transl_except",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "transl_table",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "trans_splicing",
+          "requirement": "optional",
+          "footnote": null
+        }
+      ]
+    },
+    {
+      "key": "centromere",
+      "fields": [
+        {
+          "key": "experiment",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "inference",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "note",
+          "requirement": "optional",
+          "footnote": null
+        }
+      ]
+    },
+    {
+      "key": "D-loop",
+      "fields": [
+        {
+          "key": "experiment",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene_synonym",
+          "requirement": "conditional",
+          "footnote": "1"
+        },
+        {
+          "key": "inference",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "note",
+          "requirement": "optional",
+          "footnote": null
+        }
+      ]
+    },
+    {
+      "key": "D_segment",
+      "fields": [
+        {
+          "key": "allele",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "experiment",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene_synonym",
+          "requirement": "conditional",
+          "footnote": "1"
+        },
+        {
+          "key": "inference",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "locus_tag",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "note",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "pseudo",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "pseudogene",
+          "requirement": "optional",
+          "footnote": null
+        }
+      ]
+    },
+    {
+      "key": "exon",
+      "fields": [
+        {
+          "key": "experiment",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene_synonym",
+          "requirement": "conditional",
+          "footnote": "1"
+        },
+        {
+          "key": "inference",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "locus_tag",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "note",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "number",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "pseudo",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "pseudogene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "trans_splicing",
+          "requirement": "optional",
+          "footnote": null
+        }
+      ]
+    },
+    {
+      "key": "gap",
+      "fields": [
+        {
+          "key": "estimated_length",
+          "requirement": "required",
+          "footnote": null
+        },
+        {
+          "key": "experiment",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "note",
+          "requirement": "optional",
+          "footnote": null
+        }
+      ]
+    },
+    {
+      "key": "intron",
+      "fields": [
+        {
+          "key": "experiment",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene_synonym",
+          "requirement": "conditional",
+          "footnote": "1"
+        },
+        {
+          "key": "inference",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "locus_tag",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "note",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "number",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "pseudo",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "pseudogene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "trans_splicing",
+          "requirement": "optional",
+          "footnote": null
+        }
+      ]
+    },
+    {
+      "key": "J_segment",
+      "fields": [
+        {
+          "key": "allele",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "experiment",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene_synonym",
+          "requirement": "conditional",
+          "footnote": "1"
+        },
+        {
+          "key": "inference",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "locus_tag",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "note",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "pseudo",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "pseudogene",
+          "requirement": "optional",
+          "footnote": null
+        }
+      ]
+    },
+    {
+      "key": "mat_peptide",
+      "fields": [
+        {
+          "key": "allele",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "EC_number",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "experiment",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "function",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene_synonym",
+          "requirement": "conditional",
+          "footnote": "1"
+        },
+        {
+          "key": "inference",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "locus_tag",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "note",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "product",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "pseudo",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "pseudogene",
+          "requirement": "optional",
+          "footnote": null
+        }
+      ]
+    },
+    {
+      "key": "misc_binding",
+      "fields": [
+        {
+          "key": "bound_moiety",
+          "requirement": "required",
+          "footnote": null
+        },
+        {
+          "key": "experiment",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "function",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene_synonym",
+          "requirement": "conditional",
+          "footnote": "1"
+        },
+        {
+          "key": "inference",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "note",
+          "requirement": "optional",
+          "footnote": null
+        }
+      ]
+    },
+    {
+      "key": "misc_difference",
+      "fields": [
+        {
+          "key": "experiment",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene_synonym",
+          "requirement": "conditional",
+          "footnote": "1"
+        },
+        {
+          "key": "inference",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "locus_tag",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "note",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "replace",
+          "requirement": "optional",
+          "footnote": null
+        }
+      ]
+    },
+    {
+      "key": "misc_feature",
+      "fields": [
+        {
+          "key": "allele",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "experiment",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "function",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene_synonym",
+          "requirement": "conditional",
+          "footnote": "1"
+        },
+        {
+          "key": "inference",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "locus_tag",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "note",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "product",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "pseudo",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "pseudogene",
+          "requirement": "optional",
+          "footnote": null
+        }
+      ]
+    },
+    {
+      "key": "misc_RNA",
+      "fields": [
+        {
+          "key": "experiment",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "function",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene_synonym",
+          "requirement": "conditional",
+          "footnote": "1"
+        },
+        {
+          "key": "inference",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "locus_tag",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "note",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "operon",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "pseudo",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "pseudogene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "trans_splicing",
+          "requirement": "optional",
+          "footnote": null
+        }
+      ]
+    },
+    {
+      "key": "misc_structure",
+      "fields": [
+        {
+          "key": "experiment",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "function",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene_synonym",
+          "requirement": "conditional",
+          "footnote": "1"
+        },
+        {
+          "key": "inference",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "note",
+          "requirement": "optional",
+          "footnote": null
+        }
+      ]
+    },
+    {
+      "key": "mobile_element",
+      "fields": [
+        {
+          "key": "experiment",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene_synonym",
+          "requirement": "conditional",
+          "footnote": "1"
+        },
+        {
+          "key": "inference",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "mobile_element_type",
+          "requirement": "required",
+          "footnote": null
+        },
+        {
+          "key": "note",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "rpt_family",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "rpt_type",
+          "requirement": "optional",
+          "footnote": null
+        }
+      ]
+    },
+    {
+      "key": "modified_base",
+      "fields": [
+        {
+          "key": "experiment",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "frequency",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene_synonym",
+          "requirement": "conditional",
+          "footnote": "1"
+        },
+        {
+          "key": "inference",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "locus_tag",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "mod_base",
+          "requirement": "required",
+          "footnote": null
+        },
+        {
+          "key": "note",
+          "requirement": "optional",
+          "footnote": null
+        }
+      ]
+    },
+    {
+      "key": "mRNA",
+      "fields": [
+        {
+          "key": "allele",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "artificial_location",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "circular_RNA",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "experiment",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene_synonym",
+          "requirement": "conditional",
+          "footnote": "1"
+        },
+        {
+          "key": "inference",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "locus_tag",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "note",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "operon",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "pseudo",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "pseudogene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "trans_splicing",
+          "requirement": "optional",
+          "footnote": null
+        }
+      ]
+    },
+    {
+      "key": "ncRNA",
+      "fields": [
+        {
+          "key": "experiment",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "function",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene_synonym",
+          "requirement": "conditional",
+          "footnote": "1"
+        },
+        {
+          "key": "inference",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "locus_tag",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "ncRNA_class",
+          "requirement": "required",
+          "footnote": null
+        },
+        {
+          "key": "note",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "operon",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "product",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "pseudo",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "pseudogene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "trans_splicing",
+          "requirement": "optional",
+          "footnote": null
+        }
+      ]
+    },
+    {
+      "key": "operon",
+      "fields": [
+        {
+          "key": "allele",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "experiment",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "function",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "inference",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "note",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "operon",
+          "requirement": "required",
+          "footnote": null
+        },
+        {
+          "key": "pseudo",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "pseudogene",
+          "requirement": "optional",
+          "footnote": null
+        }
+      ]
+    },
+    {
+      "key": "oriT",
+      "fields": [
+        {
+          "key": "bound_moiety",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "direction",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "experiment",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "inference",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "note",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "rpt_family",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "rpt_type",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "rpt_unit_seq",
+          "requirement": "optional",
+          "footnote": null
+        }
+      ]
+    },
+    {
+      "key": "precursor_RNA",
+      "fields": [
+        {
+          "key": "experiment",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene_synonym",
+          "requirement": "conditional",
+          "footnote": "1"
+        },
+        {
+          "key": "inference",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "locus_tag",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "note",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "operon",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "trans_splicing",
+          "requirement": "optional",
+          "footnote": null
+        }
+      ]
+    },
+    {
+      "key": "primer_bind",
+      "fields": [
+        {
+          "key": "experiment",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene_synonym",
+          "requirement": "conditional",
+          "footnote": "1"
+        },
+        {
+          "key": "inference",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "note",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "PCR_conditions",
+          "requirement": "optional",
+          "footnote": null
+        }
+      ]
+    },
+    {
+      "key": "propeptide",
+      "fields": [
+        {
+          "key": "allele",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "experiment",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "function",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene_synonym",
+          "requirement": "conditional",
+          "footnote": "1"
+        },
+        {
+          "key": "inference",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "locus_tag",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "note",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "product",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "pseudo",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "pseudogene",
+          "requirement": "optional",
+          "footnote": null
+        }
+      ]
+    },
+    {
+      "key": "protein_bind",
+      "fields": [
+        {
+          "key": "bound_moiety",
+          "requirement": "required",
+          "footnote": null
+        },
+        {
+          "key": "experiment",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene_synonym",
+          "requirement": "conditional",
+          "footnote": "1"
+        },
+        {
+          "key": "inference",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "note",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "operon",
+          "requirement": "optional",
+          "footnote": null
+        }
+      ]
+    },
+    {
+      "key": "regulatory",
+      "fields": [
+        {
+          "key": "allele",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "artificial_location",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "bound_moiety",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "experiment",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene_synonym",
+          "requirement": "conditional",
+          "footnote": "1"
+        },
+        {
+          "key": "inference",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "locus_tag",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "note",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "operon",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "pseudo",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "pseudogene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "regulatory_class",
+          "requirement": "required",
+          "footnote": null
+        }
+      ]
+    },
+    {
+      "key": "repeat_region",
+      "fields": [
+        {
+          "key": "experiment",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene_synonym",
+          "requirement": "conditional",
+          "footnote": "1"
+        },
+        {
+          "key": "inference",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "note",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "rpt_family",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "rpt_type",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "rpt_unit_seq",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "satellite",
+          "requirement": "optional",
+          "footnote": null
+        }
+      ]
+    },
+    {
+      "key": "rep_origin",
+      "fields": [
+        {
+          "key": "direction",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "experiment",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "function",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene_synonym",
+          "requirement": "conditional",
+          "footnote": "1"
+        },
+        {
+          "key": "inference",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "note",
+          "requirement": "optional",
+          "footnote": null
+        }
+      ]
+    },
+    {
+      "key": "rRNA",
+      "fields": [
+        {
+          "key": "experiment",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene_synonym",
+          "requirement": "conditional",
+          "footnote": "1"
+        },
+        {
+          "key": "inference",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "locus_tag",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "note",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "operon",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "product",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "pseudo",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "pseudogene",
+          "requirement": "optional",
+          "footnote": null
+        }
+      ]
+    },
+    {
+      "key": "sig_peptide",
+      "fields": [
+        {
+          "key": "allele",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "experiment",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "function",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene_synonym",
+          "requirement": "conditional",
+          "footnote": "1"
+        },
+        {
+          "key": "inference",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "locus_tag",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "note",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "pseudo",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "pseudogene",
+          "requirement": "optional",
+          "footnote": null
+        }
+      ]
+    },
+    {
+      "key": "stem_loop",
+      "fields": [
+        {
+          "key": "experiment",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "function",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene_synonym",
+          "requirement": "conditional",
+          "footnote": "1"
+        },
+        {
+          "key": "inference",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "note",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "operon",
+          "requirement": "optional",
+          "footnote": null
+        }
+      ]
+    },
+    {
+      "key": "telomere",
+      "fields": [
+        {
+          "key": "experiment",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "inference",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "note",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "rpt_type",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "rpt_unit_seq",
+          "requirement": "optional",
+          "footnote": null
+        }
+      ]
+    },
+    {
+      "key": "tmRNA",
+      "fields": [
+        {
+          "key": "experiment",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene_synonym",
+          "requirement": "conditional",
+          "footnote": "1"
+        },
+        {
+          "key": "inference",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "locus_tag",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "note",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "product",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "pseudo",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "pseudogene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "tag_peptide",
+          "requirement": "optional",
+          "footnote": null
+        }
+      ]
+    },
+    {
+      "key": "transit_peptide",
+      "fields": [
+        {
+          "key": "allele",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "experiment",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "function",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene_synonym",
+          "requirement": "conditional",
+          "footnote": "1"
+        },
+        {
+          "key": "inference",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "locus_tag",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "note",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "pseudo",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "pseudogene",
+          "requirement": "optional",
+          "footnote": null
+        }
+      ]
+    },
+    {
+      "key": "tRNA",
+      "fields": [
+        {
+          "key": "anticodon",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "circular_RNA",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "experiment",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene_synonym",
+          "requirement": "conditional",
+          "footnote": "1"
+        },
+        {
+          "key": "inference",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "locus_tag",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "note",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "product",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "pseudo",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "pseudogene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "trans_splicing",
+          "requirement": "optional",
+          "footnote": null
+        }
+      ]
+    },
+    {
+      "key": "unsure",
+      "fields": [
+        {
+          "key": "experiment",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene_synonym",
+          "requirement": "conditional",
+          "footnote": "1"
+        },
+        {
+          "key": "locus_tag",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "note",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "replace",
+          "requirement": "optional",
+          "footnote": null
+        }
+      ]
+    },
+    {
+      "key": "V_region",
+      "fields": [
+        {
+          "key": "allele",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "experiment",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene_synonym",
+          "requirement": "conditional",
+          "footnote": "1"
+        },
+        {
+          "key": "inference",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "locus_tag",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "note",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "pseudo",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "pseudogene",
+          "requirement": "optional",
+          "footnote": null
+        }
+      ]
+    },
+    {
+      "key": "V_segment",
+      "fields": [
+        {
+          "key": "allele",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "experiment",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene_synonym",
+          "requirement": "conditional",
+          "footnote": "1"
+        },
+        {
+          "key": "inference",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "locus_tag",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "note",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "pseudo",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "pseudogene",
+          "requirement": "optional",
+          "footnote": null
+        }
+      ]
+    },
+    {
+      "key": "variation",
+      "fields": [
+        {
+          "key": "allele",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "experiment",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "frequency",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene_synonym",
+          "requirement": "conditional",
+          "footnote": "1"
+        },
+        {
+          "key": "inference",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "locus_tag",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "note",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "replace",
+          "requirement": "optional",
+          "footnote": null
+        }
+      ]
+    },
+    {
+      "key": "3'UTR",
+      "fields": [
+        {
+          "key": "allele",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "experiment",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "function",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene_synonym",
+          "requirement": "conditional",
+          "footnote": "1"
+        },
+        {
+          "key": "inference",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "locus_tag",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "note",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "trans_splicing",
+          "requirement": "optional",
+          "footnote": null
+        }
+      ]
+    },
+    {
+      "key": "5'UTR",
+      "fields": [
+        {
+          "key": "allele",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "experiment",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "function",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "gene_synonym",
+          "requirement": "conditional",
+          "footnote": "1"
+        },
+        {
+          "key": "inference",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "locus_tag",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "note",
+          "requirement": "optional",
+          "footnote": null
+        },
+        {
+          "key": "trans_splicing",
+          "requirement": "optional",
+          "footnote": null
+        }
+      ]
+    }
+  ]
+}

@@ -15,6 +15,25 @@ CSVの1行が1エントリとなり、同一配列を自動統合しません。
 
 CSVと出力の保存先はconfig.x.ddbj_import_root（標準: tmp/ddbj_mss_imports）です。32桁のランダムトークンをセッションに保持し、そのサブディレクトリだけを参照します。ダウンロードは固定の3ファイルだけに限定しています。再生成前に前回の出力を無効化し、検証エラーがあれば保存可能な出力を残しません。テストでは保存先を一時ディレクトリへ変更し、終了後に削除します。
 
-サーバーはループバックへバインドし、Hostヘッダーもlocalhostと127.0.0.1へ制限します。Rails標準のCSRF保護とERBのHTMLエスケープを利用します。マッピング・連絡先などのフォーム値はログから除外します。アップロードの上限は20 MBです。自動削除、公開ホスティング、公式Validator連携は未実装です。
+直接起動ではサーバーをループバックへバインドします。Composeではコンテナ内を0.0.0.0で待ち受け、ホストの公開先を127.0.0.1へ限定します。Hostヘッダーはlocalhostと127.0.0.1へ制限します。Rails標準のCSRF保護とERBのHTMLエスケープを利用します。マッピング・連絡先などのフォーム値はログから除外します。アップロードの上限は20 MBです。自動削除、公開ホスティング、公式Validator連携は未実装です。
 
 生成後の結果画面を通常のPOST応答として表示するため、生成フォームはTurboを無効化しています。ダウンロードリンクも通常のブラウザー遷移で扱います。サービス内に画面処理やHTTP依存を持ち込みません。
+
+## 検証と入力案内の分担
+
+- csv_input.rb: UTF-8、ヘッダー、空行、列数などのCSV構造。
+- validation_rules.rb: 採取日・採取地・緯度経度、共通情報などの値の検査。
+- data/geography.json: 出典・確認日付きの国・地域・海洋名一覧。
+- builder.rb: 対応付け、行番号と列名を伴うエラー収集、MSS生成。エラーがあれば部分出力を返しません。
+- output_validator.rb: このアプリの生成形式について、5列構造、sourceの位置、ANNとFASTAのID順序・終端を再検査。任意の外部ANNを読み込む汎用Validatorではありません。
+- guidance.rbとsubmissions_helper.rb: 入力例を一元管理し、title属性と展開可能な説明へ同じ内容を表示。
+
+BioSampleの規則はMSSに適用できる範囲で取り入れます。詳細は[VALIDATION_RULES.md](VALIDATION_RULES.md)を参照してください。
+
+## Featureの対応付け
+
+feature_catalog.rbとdata/features.jsonに、DDBJ推奨対応表の42種類のFeatureと必須・任意・条件付きQualifierを保存しています。features_controller.js（Stimulus）はERBのtemplateを複製し、固有番号を付けてFeatureを追加・削除します。未選択のFeatureは送信しません。CSVの列名はHTMLとして再解釈しません。
+
+FeatureMappingsはCSVの各行からLocationと選択したQualifierを解決し、追加順に出力します。同じ種類を複数追加でき、Locationが空欄ならその行の当該Featureを省略します。座標の解釈やcodon_startの検証・推定は行いません。値なしQualifierのみ、入力の1を空値のQualifier行へ変換し、0と空欄を省略します。
+
+feature_templateのPOSTは選択したFeature用の不足する列をCSV末尾へ追加して返します。元ファイル・既存セル・入力順序を保持し、欠けた値は補いません。テンプレート作成時には登録者情報やQualifierの列選択の完了は要求しません。

@@ -53,3 +53,50 @@ HTTP確認はCookieを保持するローカルクライアントから行い、�
 - 公開ホスティングおよびproductionモードの運用。
 
 DDBJへ提出可能であるとは判定していません。
+
+# 入力規則・列選択・再現用環境の検証
+
+検証日: 2026-10-29（日本時間）。
+
+## 実行結果
+
+| 確認 | 結果 |
+| --- | --- |
+| 固定digestのRubyからDockerfile.localをビルド | 成功。既存の手動準備コンテナのgemを再利用せず、Gemfile.lockから74 gemsを導入 |
+| Docker Compose起動・ヘルスチェック | healthy、ホスト公開は127.0.0.1:3000 |
+| Compose内のbundle exec rails test | 49 tests / 981 assertions、失敗・エラー・skipなし |
+| Compose内のbundle exec rails zeitwerk:check | All is good |
+| Windows側からトップページへHTTP接続 | HTTP 200 |
+| 実HTTPでの架空データによる確認 | CSRF付きCSV受付、プレビュー、101配列の生成、3ファイル保存、順序とダイジェスト、静的アセット取得に成功 |
+| bootstrap.ps1 / bootstrap.sh | PowerShell構文解析とbash -nに成功。WindowsへのRuby導入・ネイティブ起動は未実施 |
+| git diff --check | 成功 |
+
+追加のテストでは、ISO採取日・未来日・欠測理由、国名と緯度経度、統制値、氏名、公開予定日、新種提唱予定、CSV列数、出力の位置とID整合性を確認しています。入力例のtitle属性と展開可能な説明の対応も検査しています。
+
+日本語・記号・カンマを含むCSVヘッダーが各プルダウンの表示と値にそのまま反映され、手動で選んだ列から変換できることを結合テストで確認しました。別CSVの読み込み後に候補が更新されることも確認しています。
+
+提供された参考ANN/FASTAはローカルで構造を調べ、実データをテストやリポジトリへコピーしていません。461エントリの回帰テストも架空の内容です。
+
+## 残る検証
+
+- DDBJ公式Validator / UMEによる検証。
+- WindowsネイティブRubyでのセットアップと起動。
+- 実ブラウザーでの表示・ホバー操作の確認。前回の画面操作ツールはWindowsのブラウザーURLを判定できず停止しました。HTTP・HTML検証と実画面の確認は区別しています。
+
+再現手順は[LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md)を参照してください。
+
+# Feature対応付けへの変更
+
+検証日: 2026-10-29（日本時間）。
+
+- Rails全体: 64 tests / 1081 assertions、失敗・エラー・skipなし。
+- zeitwerk:check: All is good。
+- 実HTTP: 101配列のCSV受付・生成・3ファイル保存、行ごとに異なるcodon_startの保持に成功。
+- 実HTTP: 画面のフォーム内CSRFトークンで、別送信先のFeature用CSV保存にも成功。
+- DOMテスト（jsdom 26.1.0 / Stimulus 3.2.2、検証時のみ使用）: 42種類の追加、同一CDSの複数追加、削除、固有のフォーム名・ID、列名候補の選択、フォーム送信データを確認。実ブラウザーでの見た目の検証とは区別する。
+- Windowsから127.0.0.1:3000: HTTP 200。
+- git diff --check: 成功。
+
+単体・結合テストには、CDS/rRNA/exonの混在、複数exonの順序、空のLocationによるFeature省略、codon_startを検証・補正せず出力すること、タブ等による列破損の防止、必須項目と存在しない列、値なしQualifier、既存セルを保持する空列追加を含む。
+
+本変更で「生物学的検証が完了するまでCDSを禁止する」旧方針を廃止した。codon_start・読み枠・翻訳・遺伝暗号・終止コドン・Locationの妥当性検証は、今後の実装予定にも含めない。上記テストは変換結果の保持とアプリ動作の確認であり、DDBJ公式の受理確認ではない。

@@ -8,4 +8,4 @@ Rails.application.config.filter_parameters += [
 ]
 
 # 試料メタデータ・連絡先・配列をリクエストログへ残さない。
-Rails.application.config.filter_parameters += [:csv_file, :mapping, :submitter, :reference, :feature]
+Rails.application.config.filter_parameters += [:csv_file, :mapping, :submitter, :reference, :feature, :features, :hold_date, :new_species]

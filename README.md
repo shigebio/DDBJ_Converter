@@ -6,7 +6,8 @@ Sanger法で得たDNA配列と試料メタデータのUTF-8 CSVを、DDBJ Mass S
 
 ## 必要な環境
 
-- Ruby 3.2以上（検証環境はRuby 3.3.13、Rails 8.1.4）
+- 直接起動: Ruby 3.3.13（.ruby-version）、Rails 8.1.4（Gemfile.lock）
+- Docker起動: Docker EngineとCompose v2。ホストへのRuby導入は不要
 - Bundler、SQLite3を利用できる環境
 - WindowsではRubyInstaller + Devkitなど、gemのインストールに必要な開発環境
 
@@ -14,30 +15,38 @@ Sanger法で得たDNA配列と試料メタデータのUTF-8 CSVを、DDBJ Mass S
 
 ## 起動
 
-このリポジトリのディレクトリで実行してください。以前のような別ディレクトリへのRails生成は不要です。
+再現性を優先する場合は、リポジトリのディレクトリで次を実行します。
 
-Windows（PowerShell）:
+~~~bash
+docker compose up --build
+~~~
+
+http://127.0.0.1:3000 を開いてください。終了はCtrl+Cです。Ruby・OSのイメージをdigestで固定し、Bundlerとgemも指定した版を使います。以前の手作業で準備したコンテナは不要です。コードはローカルの作業コピーを使用します。
+
+WindowsにRuby+Devkit 3.3.13を直接導入して使う場合:
 
 ~~~powershell
 .\bootstrap.ps1
 bundle exec rails server -b 127.0.0.1
 ~~~
 
-Linux / macOS / WSL:
+Linux / macOS / WSLにRuby 3.3.13を導入して使う場合:
 
 ~~~bash
 bash bootstrap.sh
 bundle exec rails server -b 127.0.0.1
 ~~~
 
-ブラウザーで http://127.0.0.1:3000 を開きます。bootstrapは依存関係のインストールとSQLiteの準備を行います。同じディレクトリで再実行できます。サーバーはローカル接続専用です。公開ホスティング向けの設定・レビューはしていません。
+bootstrapはRubyの版を確認し、Bundlerをlockfileの版にそろえ、gemをvendor/bundleへ保存してSQLiteを準備します。仮想環境は必須ではありません。lockfileを更新せずに依存関係を導入します。
+
+このPCでのPowerShellからのWSL起動コマンド、初回導入、停止、画面の確認手順は [docs/LOCAL_DEVELOPMENT.md](docs/LOCAL_DEVELOPMENT.md) を参照してください。
 
 ## 使い方
 
 1. ヘッダー付きUTF-8 CSVを読み込みます。上限は20 MBです。
-2. プレビューを確認し、エントリIDと配列のCSV列を選びます。
+2. CSVの1行目から列名を自動認識し、プルダウンに追加します。プレビューを確認し、エントリIDと配列の列を選びます。列名の手入力やDDBJ項目名への変更は不要です。日本語の列名も選べます。
 3. source QualifierにCSV列または固定値を対応付けます。任意項目は明示的にチェックした場合だけ出力します。
-4. rRNAのproduct・配列端の状態、共通のSUBMITTER / REFERENCE情報を確認・入力します。
+4. 必要なFeatureを追加し、LocationとQualifierをCSV列へ対応付けます。同じFeatureも複数追加できます。SUBMITTER / REFERENCE、必要な場合は公開保留日を入力します。
 5. 検証後に3種類のファイルを保存します。エラーがあれば行番号と内容を確認して修正します。
 
 | 出力 | 内容 |
@@ -48,7 +57,25 @@ bundle exec rails server -b 127.0.0.1
 
 入力順序を維持し、同じ配列でも別IDなら削除・統合しません。同一配列は警告、重複IDはエラーです。塩基配列は大文字へ変換しますが、塩基の順序・種類は変更しません。エラー時には部分出力せず、再生成の検証に失敗した場合は前回の出力もダウンロードできなくなります。
 
-対応FeatureはrRNAまたはFeatureなしです。CDS / cytbは未対応です。Qualifier一覧は限定的であり、公式の全規則を実装したものではありません。初期表示の列候補・固定値・rRNA設定が試料に合うか、必ず確認してください。
+CDS、rRNA、exonなど、DDBJ推奨対応表の42種類のFeatureを選べます。FeatureのLocationセルが空欄の行には、そのFeatureを付けません。Qualifierの値はCSVからそのまま出力し、空欄は省略します（対応表の必須項目を除く）。追加しなければsourceのみを出力します。
+
+このアプリは変換ツールです。codon_startの値・読み枠・翻訳・遺伝暗号・終止コドン・Locationの生物学的な妥当性は検証も推定もしません。実装予定もありません。入力された値を変換結果へ保持することを役割とします。
+
+CSVに必要な列がない場合は、Featureと使うQualifierを選び、「Feature用の空列を追加したCSVを保存」を押してください。元の値を保持してCDS_1_location、CDS_1_codon_startなどの空列を追加します。値を記入して読み込み直し、Featureを追加して対応付けます。架空の入力例は[examples/features.csv](examples/features.csv)、詳しい手順は[docs/FEATURE_MAPPING.md](docs/FEATURE_MAPPING.md)を参照してください。
+
+## 入力例と検証
+
+入力欄にマウスを置くと入力例や注意点を表示します。同じ説明は「入力例・注意点」を開いても読めます。
+
+採取日のISO形式・実在日・未来日、採取地の国名、緯度経度、mol_type・organelle、氏名の形式などを検証します。Excelのシリアル値や不正な値を推測で修正することはありません。CSV行の列数不一致や空行もエラーになります。
+
+- ab_nameは「Example,T.」の形式で、カンマの直後に空白を入れません。複数名はセミコロンで区切ります。
+- sourceの採取地はgeo_loc_nameです。CSVのcountry列を使う場合は明示的に対応付けます。SUBMITTERのcountryは引き続き使います。
+- 公開保留日はYYYYMMDDです。空欄は公開保留日なし（即時公開の扱い）です。過去日と、登録時に指摘のあった12月29日〜1月3日を拒否します。
+- 生物名が「Genus sp.」の場合、新種提唱の有無を選びます。新種提唱の場合は識別子が必要です。
+- 核・ミトコンドリアの由来を自動判定しません。organelle、transl_table、codon_startは利用者が用意した値を対応付けます。
+
+規則の根拠、BioSampleとMSSの適用範囲、未対応項目は [docs/VALIDATION_RULES.md](docs/VALIDATION_RULES.md) を参照してください。公式Validatorによる検証は別途必要です。
 
 ## ローカル保存と取扱い
 

@@ -120,9 +120,9 @@ class SubmissionsTest < ActionDispatch::IntegrationTest
     post export_submissions_path, params: export_options
     assert_response :success
 
-    post export_submissions_path, params: export_options.merge(feature: { type: "CDS" })
+    post export_submissions_path, params: export_options.merge(features: { '0' => { type: 'INVALID_FEATURE' } })
     assert_response :unprocessable_entity
-    assert_select ".errors li", text: /CDSは未実装/
+    assert_select ".errors li", text: /対応するFeature/
     %w[annotation.ann sequences.fasta manifest.tsv].each do |filename|
       get download_submission_path(filename: filename)
       assert_response :not_found
@@ -147,6 +147,197 @@ class SubmissionsTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+
+  test "入力欄のホバー説明とキーボードで開ける説明が対応する" do
+    upload(synthetic_csv(1))
+    follow_redirect!
+    assert_response :success
+    controls = css_select('input:not([type=hidden]):not([type=submit]), select').reject { |node| node.ancestors('template').any? }
+    assert controls.length > 40
+    controls.each do |control|
+      assert control['title'].present?, control['name']
+      described_by = control['aria-describedby']
+      assert described_by.present?, control['name']
+      assert_select "details[id=?] summary", described_by, text: '入力例・注意点'
+    end
+    assert_select 'input[name=?]', 'mapping[organelle][value]' do |nodes|
+      assert nodes.first['value'].blank?
+    end
+    assert_select 'input[name=hold_date][title*="12月29日"]'
+    assert_select 'input[name=?][title*="カンマ直後"]', 'submitter[ab_names]'
+  end
+
+  test "採集日エラーにCSV行番号と対応元の列を表示してダウンロードを拒否する" do
+    upload(synthetic_csv(1).sub('2026-01-01', '45553'))
+    post export_submissions_path, params: export_options
+    assert_response :unprocessable_entity
+    assert_select '.errors li', text: /CSV 2行.*collection_date.*Excel.*CSV列 collection_date/
+    get download_submission_path(filename: 'annotation.ann')
+    assert_response :not_found
+  end
+
+  test "COMMONの著者略記を検証する" do
+    upload(synthetic_csv(1))
+    options = export_options
+    options[:submitter][:ab_names] = 'Example, T.'
+    post export_submissions_path, params: options
+    assert_response :unprocessable_entity
+    assert_select '.errors li', text: /SUBMITTER ab_name.*カンマ直後/
+  end
+
+  test "公開予定日をCOMMONの第5列へ出力して休業日を拒否する" do
+    travel_to Time.new(2026, 10, 28, 12, 0, 0, '+09:00') do
+      upload(synthetic_csv(1))
+      post export_submissions_path, params: export_options.merge(hold_date: '20271115')
+      assert_response :success
+      get download_submission_path(filename: 'annotation.ann')
+      assert_response :success
+      assert_includes response.body, "\tDATE\t\thold_date\t20271115\n"
+      assert response.body.index("\tDATE\t") < response.body.index("SEQ001\tsource\t")
+      assert response.body.lines.all? { |line| line.chomp.split("\t", -1).length == 5 }
+
+      post export_submissions_path, params: export_options.merge(hold_date: '20270101')
+      assert_response :unprocessable_entity
+      assert_select '.errors li', text: /hold_date.*休業期間/
+      get download_submission_path(filename: 'annotation.ann')
+      assert_response :not_found
+    end
+  end
+
+  test "新種提唱予定の明示によってsp末尾の検証が変わる" do
+    upload(synthetic_csv(1).sub('Synthetic organism', 'Examplegenus sp.'))
+    post export_submissions_path, params: export_options.merge(new_species: 'yes')
+    assert_response :unprocessable_entity
+    assert_select '.errors li', text: /CSV 2行.*organism.*識別子/
+    post export_submissions_path, params: export_options.merge(new_species: 'no')
+    assert_response :success
+    get download_submission_path(filename: 'annotation.ann')
+    assert_includes response.body, "organism\tExamplegenus sp.\n"
+  end
+
+  test "CSVのcountry列を明示的にgeo_loc_nameへ対応付ける" do
+    upload(synthetic_csv(1).sub('geo_loc_name', 'country'))
+    follow_redirect!
+    assert_select '[role=status]', text: /country.*geo_loc_name/
+    options = export_options
+    options[:mapping][:geo_loc_name][:column] = 'country'
+    post export_submissions_path, params: options
+    assert_response :success
+    get download_submission_path(filename: 'annotation.ann')
+    assert_includes response.body, "\tgeo_loc_name\tJapan: synthetic location\n"
+    assert_equal 1, response.body.scan("\tcountry\tJapan\n").length
+  end
+
+  test "日本語や記号を含むCSVヘッダーを全プルダウンへ反映し選択した列から変換できる" do
+    headers = ['試料番号', '塩基配列', '学名', '採取日', '採取地', '備考, & <確認>']
+    content = "\uFEFF" + CSV.generate do |csv|
+      csv << headers
+      csv << ['JP001', 'acgtryn', 'Synthetic organism', '2026-01-01', 'Japan: synthetic location', 'test']
+    end
+    upload(content)
+    follow_redirect!
+    assert_response :success
+    selectors = css_select('select').select do |node|
+      node.ancestors('template').empty? && (%w[entry_column sequence_column].include?(node['name']) || node['name'].end_with?('[column]'))
+    end
+    assert_equal DdbjMss::Catalog.source_fields.length + 2, selectors.length
+    selectors.each do |select|
+      assert_equal [''] + headers, select.css('option').map { |option| option['value'] }
+      assert_equal headers, select.css('option').drop(1).map(&:text)
+    end
+    assert_select 'input[name=entry_column], input[name=sequence_column]', count: 0
+    assert_select 'select 確認', count: 0
+    assert_includes response.body, '備考, &amp; &lt;確認&gt;'
+
+    options = export_options
+    options[:entry_column] = '試料番号'
+    options[:sequence_column] = '塩基配列'
+    options[:mapping][:organism][:column] = '学名'
+    options[:mapping][:collection_date][:column] = '採取日'
+    options[:mapping][:geo_loc_name][:column] = '採取地'
+    post export_submissions_path, params: options
+    assert_response :success
+    get download_submission_path(filename: 'annotation.ann')
+    assert_response :success
+    assert_includes response.body, "JP001\tsource\t1..7\torganism\tSynthetic organism"
+    get download_submission_path(filename: 'sequences.fasta')
+    assert_equal ">JP001\nACGTRYN\n//\n", response.body
+
+    upload("new_id,new_sequence\nNEW001,ACGT\n")
+    follow_redirect!
+    assert_select 'select[name=entry_column] option' do |options|
+      assert_equal ['', 'new_id', 'new_sequence'], options.map { |option| option['value'] }
+    end
+  end
+
+  test "Feature別の候補と必須表示を用意して初期状態では何も追加しない" do
+    upload(synthetic_csv(1))
+    follow_redirect!
+    assert_select 'select[name=feature_kind] option', count: DdbjMss::FeatureCatalog.features.length + 1
+    assert_select '[data-features-target=list] fieldset', count: 0
+    assert_select 'template[data-kind=CDS] [data-feature-field=codon_start] input[type=checkbox]'
+    assert_select 'template[data-kind=CDS] [data-feature-field=codon_start] input[value="1"][checked]', count: 0
+    assert_select 'template[data-kind=misc_binding] [data-feature-field=bound_moiety] strong', text: '必須'
+    assert_select 'template[data-kind=exon] [data-feature-field=number]'
+    assert_select 'button[formaction=?][formnovalidate]', feature_template_submissions_path
+  end
+
+  test "Featureの空列を追加するCSVは元データを保持し共通情報を要求しない" do
+    upload(synthetic_csv(1))
+    post feature_template_submissions_path, params: {
+      features: { '3' => { type: 'CDS', location: { mode: 'column', column: '' },
+        qualifiers: { codon_start: { enabled: '1', mode: 'column', column: '' } } } }
+    }
+    assert_response :success
+    assert_match(/attachment/, response.headers['Content-Disposition'])
+    csv = DdbjMss::CsvInput.new(response.body)
+    assert_equal %w[entry_id sequence organism collection_date geo_loc_name isolate CDS_1_location CDS_1_codon_start], csv.columns
+    assert_equal 'acgtryn', csv.rows.first['sequence']
+    assert_equal '', csv.rows.first['CDS_1_codon_start']
+  end
+
+  test "同じCDSを複数対応付けてもcodon_startを検査補正せず出力する" do
+    upload(synthetic_csv(1))
+    options = export_options
+    options[:features] = {
+      '0' => { type: 'CDS', location: { mode: 'constant', value: '<1..>7' },
+               qualifiers: { codon_start: { enabled: '1', mode: 'constant', value: ' 4 ' } } },
+      '9' => { type: 'CDS', location: { mode: 'constant', value: 'complement(2..7)' },
+               qualifiers: { codon_start: { enabled: '1', mode: 'constant', value: 'unchecked' } } }
+    }
+    post export_submissions_path, params: options
+    assert_response :success
+    get download_submission_path(filename: 'annotation.ann')
+    assert_includes response.body, "\tCDS\t<1..>7\tcodon_start\t 4 \n"
+    assert_includes response.body, "\tCDS\tcomplement(2..7)\tcodon_start\tunchecked\n"
+    assert_equal 2, response.body.scan("\tCDS\t").length
+  end
+
+  test "古いFeatureフォームを黙って無視しない" do
+    upload(synthetic_csv(1))
+    post export_submissions_path, params: export_options.except(:features).merge(feature: { type: 'rRNA' })
+    assert_response :unprocessable_entity
+    assert_select '.errors li', text: /設定画面が更新/
+  end
+
+  test "CSV列追加の別送信先でもフォームのCSRFトークンが有効" do
+    previous = ActionController::Base.allow_forgery_protection
+    ActionController::Base.allow_forgery_protection = true
+    get root_path
+    upload(synthetic_csv(1), authenticity_token: css_select('input[name=authenticity_token]').first['value'])
+    follow_redirect!
+    token = css_select('input[name=authenticity_token]').first['value']
+    post feature_template_submissions_path, params: {
+      authenticity_token: token,
+      features: { '0' => { type: 'CDS', location: { mode: 'column', column: '' },
+        qualifiers: { codon_start: { enabled: '1', mode: 'column', column: '' } } } }
+    }
+    assert_response :success
+    assert_match(/attachment/, response.headers['Content-Disposition'])
+  ensure
+    ActionController::Base.allow_forgery_protection = previous
+  end
+
   private
 
   # 配列・メタデータ・連絡先はすべて検証用の架空データ。
@@ -160,12 +351,13 @@ class SubmissionsTest < ActionDispatch::IntegrationTest
     end
   end
 
-  def upload(content)
+  def upload(content, authenticity_token: nil)
     Tempfile.create(["ddbj-test", ".csv"]) do |file|
       file.binmode
       file.write(content)
       file.flush
       post submissions_path, params: {
+        authenticity_token: authenticity_token,
         csv_file: Rack::Test::UploadedFile.new(file.path, "text/csv")
       }
     end
@@ -185,7 +377,7 @@ class SubmissionsTest < ActionDispatch::IntegrationTest
         institute: "Synthetic Institution", country: "Japan"
       },
       reference: { title: "Synthetic rRNA test", ab_names: "Example,T.", status: "Unpublished" },
-      feature: { type: "rRNA", product: "16S ribosomal RNA", extent: "both" }
+      features: { "0" => { type: "rRNA", location: { mode: "constant", value: "<1..>7" }, qualifiers: { product: { enabled: "1", mode: "constant", value: "16S ribosomal RNA" } } } }
     }
   end
 end

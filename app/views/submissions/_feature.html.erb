@@ -1,0 +1,32 @@
+<fieldset class="feature-card" data-feature-kind="<%= definition['key'] %>">
+  <legend><%= definition['key'] %> <span data-feature-number></span></legend>
+  <input type="hidden" name="features[FEATURE_INDEX][type]" value="<%= definition['key'] %>">
+  <button type="button" data-action="features#remove">このFeatureを削除</button>
+  <div class="table-scroll"><table>
+    <thead><tr><th>使用</th><th>項目</th><th>取得方法</th><th>CSV列</th><th>固定値</th></tr></thead>
+    <tbody>
+      <% fields = [{'key' => 'location', 'requirement' => 'required'}] + DdbjMss::FeatureCatalog.fields(definition['key']) %>
+      <% fields.each do |field| %>
+        <% key = field['key']; location = key == 'location'; required = field['requirement'] == 'required' %>
+        <% base = location ? 'features[FEATURE_INDEX][location]' : "features[FEATURE_INDEX][qualifiers][#{key}]" %>
+        <% hint_id = "feature_FEATURE_INDEX_#{key}_hint"; hint = DdbjMss::FeatureCatalog.hint(key, field['footnote']) %>
+        <tr data-feature-field="<%= key %>">
+          <td>
+            <% if required %>
+              <strong>必須</strong>
+            <% else %>
+              <%= check_box_tag "#{base}[enabled]", '1', false, title: hint, aria: { label: "#{key}を出力", describedby: hint_id } %>
+              <span><%= field['requirement'] == 'conditional' ? '条件付き' : '任意' %></span>
+            <% end %>
+          </td>
+          <td><code><%= key %></code>
+            <details class="input-help" id="<%= hint_id %>"><summary>入力例・注意点</summary><p><%= hint %></p></details>
+          </td>
+          <td><%= select_tag "#{base}[mode]", options_for_select([['CSV列', 'column'], ['固定値', 'constant']]), title: hint, aria: { label: "#{key}の取得方法", describedby: hint_id } %></td>
+          <td><%= select_tag "#{base}[column]", options_for_select([['選択してください', '']] + @csv.columns.map { |column| [column, column] }), title: hint, aria: { label: "#{key}のCSV列", describedby: hint_id } %></td>
+          <td><%= text_field_tag "#{base}[value]", nil, placeholder: '全行共通の場合のみ入力', title: hint, aria: { label: "#{key}の固定値", describedby: hint_id } %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table></div>
+</fieldset>

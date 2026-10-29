@@ -26,7 +26,7 @@ class DdbjMssBuilderTest < Minitest::Test
         'institute' => 'Example Institution', 'country' => 'Japan'
       },
       reference: { 'title' => 'DNA sequences from amphibians', 'ab_names' => 'Example,T.', 'status' => 'Unpublished' },
-      feature: { 'type' => 'rRNA', 'product' => '16S ribosomal RNA', 'extent' => 'both' }
+      features: [{ 'type' => 'rRNA', 'location' => { 'mode' => 'constant', 'value' => '<1..>6' }, 'qualifiers' => { 'product' => { 'enabled' => '1', 'mode' => 'constant', 'value' => '16S ribosomal RNA' } } }]
     }
   end
 
@@ -58,12 +58,13 @@ class DdbjMssBuilderTest < Minitest::Test
     assert result.errors.any? { |message| message.include?('重複') }
   end
 
-  def test_cds_is_rejected_until_translation_validation_is_implemented
+  def test_cds_is_exported_as_user_supplied_without_translation_validation
     options = opts
-    options[:feature] = { 'type' => 'CDS', 'product' => 'cytochrome b' }
+    options[:features] = [{ type: 'CDS', location: { mode: 'constant', value: '<1..>6' },
+      qualifiers: { codon_start: { enabled: '1', mode: 'constant', value: 'unverified' } } }]
     result = DdbjMss::Builder.new(**options).build
-    refute result.valid?
-    assert result.errors.any? { |message| message.include?('CDSは未実装') }
+    assert result.valid?, result.errors.join(', ')
+    assert_includes result.annotation, "\tCDS\t<1..>6\tcodon_start\tunverified"
   end
 
   def test_more_than_100_entries_exported_without_dropping_or_reordering
@@ -83,4 +84,42 @@ class DdbjMssBuilderTest < Minitest::Test
   def test_duplicate_header_is_rejected
     assert_raises(ArgumentError) { DdbjMss::CsvInput.new("a,a\nA,B\n") }
   end
+  def test_disabled_optional_metadata_does_not_block_but_enabled_invalid_value_does
+    options = opts
+    options[:mappings]['lat_lon'] = { 'mode' => 'constant', 'value' => '99 N 999 E' }
+    assert DdbjMss::Builder.new(**options).build.valid?
+    options[:mappings]['lat_lon']['enabled'] = '1'
+    result = DdbjMss::Builder.new(**options).build
+    refute result.valid?
+    assert result.errors.any? { |message| message.include?('CSV 2行') && message.include?('lat_lon') }
+    assert_nil result.annotation
+    assert_nil result.sequences
+  end
+
+  def test_source_metadata_is_not_trimmed_or_silently_corrected
+    options = opts
+    options[:mappings]['geo_loc_name'] = { 'mode' => 'constant', 'value' => ' Japan: Example ' }
+    result = DdbjMss::Builder.new(**options).build
+    refute result.valid?
+    assert result.errors.any? { |message| message.include?('前後の空白') }
+    assert_equal ' Japan: Example ', options[:mappings]['geo_loc_name']['value']
+  end
+
+  def test_461_synthetic_records_preserve_reference_file_structure_without_real_data
+    options = opts
+    contents = CSV.generate do |out|
+      out << %w[id sequence species date place sample]
+      461.times { |i| out << ["S%03d" % (i + 1), 'acgtryn', 'Synthetic organism', '2024-02-29', 'Japan: Example', "SAMPLE#{i + 1}"] }
+    end
+    options[:csv] = DdbjMss::CsvInput.new(contents)
+    result = DdbjMss::Builder.new(**options).build
+    assert result.valid?, result.errors.join(', ')
+    assert_equal (1..461).map { |i| 'S%03d' % i }, result.sequences.scan(/^>(.+)$/).flatten
+    assert_equal 461, result.sequences.scan(/^\/\/$/).length
+    assert_equal 461, result.annotation.scan(/^S\d+\tsource\t/).length
+    assert result.annotation.lines.all? { |line| line.chomp.split("\t", -1).length == 5 }
+    assert_includes result.sequences, ">S001\nACGTRYN\n//\n"
+    refute_includes result.annotation, "\tDATE\t"
+  end
+
 end

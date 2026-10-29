@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module DdbjMss
-  # Curated initial source qualifier set; NOT the complete INSDC Feature Table.
+  # 対応済みのsource項目。INSDC Feature Table全体を網羅するものではない。
   class Catalog
     Field = Struct.new(:key, :label, :required, :default_mode, :default_value, keyword_init: true)
 
@@ -12,7 +12,7 @@ module DdbjMss
       Field.new(key: 'geo_loc_name', label: '採集地（原則必須）', required: true, default_mode: 'column'),
       Field.new(key: 'isolate', label: '個体・サンプルID', required: false, default_mode: 'column'),
       Field.new(key: 'specimen_voucher', label: '証拠標本番号', required: false, default_mode: 'column'),
-      Field.new(key: 'organelle', label: '細胞小器官', required: false, default_mode: 'constant', default_value: 'mitochondrion'),
+      Field.new(key: 'organelle', label: '細胞小器官', required: false, default_mode: 'constant'),
       Field.new(key: 'lat_lon', label: '緯度・経度', required: false, default_mode: 'column'),
       Field.new(key: 'altitude', label: '標高', required: false, default_mode: 'column'),
       Field.new(key: 'collected_by', label: '採集者', required: false, default_mode: 'column'),

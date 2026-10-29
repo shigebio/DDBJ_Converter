@@ -53,6 +53,7 @@ class SubmissionsController < ApplicationController
       config = mapping_params.fetch(field.key, ActionController::Parameters.new)
       [field.key, config.permit(:mode, :column, :value, :enabled).to_h]
     end
+    raise ArgumentError, 'Featureの設定画面が更新されました。CSVを読み込み直して対応付けてください' if params.key?(:feature)
     result = DdbjMss::Builder.new(
       csv: csv,
       entry_column: params[:entry_column],
@@ -60,7 +61,9 @@ class SubmissionsController < ApplicationController
       mappings: mappings,
       submitter: params.fetch(:submitter, ActionController::Parameters.new).permit(:ab_names, :contact, :email, :institute, :department, :country, :state, :city, :street, :zip).to_h,
       reference: params.fetch(:reference, ActionController::Parameters.new).permit(:title, :ab_names, :status, :year, :journal, :volume, :start_page, :end_page).to_h,
-      feature: params.fetch(:feature, ActionController::Parameters.new).permit(:type, :product, :extent).to_h
+      features: feature_configs,
+      hold_date: params[:hold_date],
+      new_species: params[:new_species].presence || 'unspecified'
     ).build
 
     @errors = result.errors
@@ -72,6 +75,20 @@ class SubmissionsController < ApplicationController
       @count = csv.rows.length
     end
     render :result, status: result.valid? ? :ok : :unprocessable_entity
+  rescue ArgumentError => e
+    @errors, @warnings = [e.message], []
+    render :result, status: :unprocessable_entity
+  rescue Errno::ENOENT
+    redirect_to root_path, alert: 'CSVファイルを再アップロードしてください'
+  end
+
+  def feature_template
+    csv = load_csv
+    content = DdbjMss::FeatureMappings.new(feature_configs, csv.columns).csv_template(csv)
+    send_data content, type: 'text/csv; charset=utf-8', disposition: :attachment, filename: 'feature_columns.csv'
+  rescue ArgumentError => e
+    @errors, @warnings = [e.message], []
+    render :result, status: :unprocessable_entity
   rescue Errno::ENOENT
     redirect_to root_path, alert: 'CSVファイルを再アップロードしてください'
   end
@@ -89,6 +106,19 @@ class SubmissionsController < ApplicationController
   end
 
   private
+
+  def feature_configs
+    raw = params[:features]
+    return [] if raw.nil?
+    unless raw.is_a?(ActionController::Parameters) && raw.keys.size <= DdbjMss::FeatureMappings::MAX_FEATURES
+      raise ArgumentError, 'Featureの設定が不正です（100件以内）'
+    end
+    fields = DdbjMss::FeatureCatalog.qualifier_keys.to_h { |key| [key, %i[mode column value enabled]] }
+    raw.values.map do |config|
+      raise ArgumentError, 'Featureの対応付けが不正です' unless config.is_a?(ActionController::Parameters)
+      config.permit(:type, location: %i[mode column value], qualifiers: fields).to_h
+    end
+  end
 
   def import_directory
     token = session[:ddbj_import_token].to_s

@@ -1,0 +1,4 @@
+entry_id,sequence,organism,collection_date,geo_loc_name,CDS_1_location,CDS_1_product,CDS_1_gene,CDS_1_codon_start,CDS_1_transl_table,exon_1_location,exon_1_gene,exon_1_number,exon_2_location,exon_2_gene,exon_2_number,rRNA_1_location,rRNA_1_product
+SYNTHETIC_CDS01,ACGTACGTACGT,Synthetic organism,2024-01-01,Japan: Example,<1..>12,cytochrome b,cytb,1,2,,,,,,,,
+SYNTHETIC_CDS02,ACGTACGTACGT,Synthetic organism,2024-01-02,Japan: Example,complement(<2..>12),tyrosinase,TYR,2,1,1..4,TYR,1,8..12,TYR,2,,
+SYNTHETIC_RRNA01,ACGTAC,Synthetic organism,2024-01-03,Japan: Example,,,,,,,,,,,,<1..>6,16S ribosomal RNA

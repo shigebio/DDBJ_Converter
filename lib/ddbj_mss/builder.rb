@@ -5,6 +5,9 @@ require 'digest'
 require 'csv'
 require_relative 'catalog'
 require_relative 'csv_input'
+require_relative 'validation_rules'
+require_relative 'output_validator'
+require_relative 'feature_mappings'
 
 module DdbjMss
   class Builder
@@ -14,27 +17,23 @@ module DdbjMss
 
     IUPAC_DNA = /\A[ACGTRYSWKMBDHVN]+\z/i
     ENTRY_ID = /\A[A-Za-z0-9_.-]{1,32}\z/
-    PARTIAL_MODES = {
-      'both' => ->(n) { "<1..>#{n}" },
-      'five' => ->(n) { "<1..#{n}" },
-      'three' => ->(n) { "1..>#{n}" },
-      'complete' => ->(n) { "1..#{n}" }
-    }.freeze
-
-    def initialize(csv:, entry_column:, sequence_column:, mappings:, submitter:, reference:, feature:)
+    def initialize(csv:, entry_column:, sequence_column:, mappings:, submitter:, reference:, features: [], hold_date: '', new_species: 'unspecified', today: Time.now.getlocal('+09:00').to_date)
       @csv = csv
       @entry_column = entry_column.to_s
       @sequence_column = sequence_column.to_s
       @mappings = mappings || {}
       @submitter = submitter || {}
       @reference = reference || {}
-      @feature = feature || {}
+      @features = FeatureMappings.new(features, csv.columns)
+      @hold_date = hold_date.to_s
+      @new_species = new_species.to_s
+      @rules = ValidationRules.new(today: today)
     end
 
     def build
       errors = []
       warnings = []
-      validate_configuration(errors)
+      validate_configuration(errors, warnings)
       return Result.new(errors: errors, warnings: warnings) if errors.any?
 
       annotation_lines = common_rows
@@ -58,15 +57,21 @@ module DdbjMss
         Catalog.source_fields.each do |field|
           conf = mapping_for(field.key)
           next unless field.required || conf['enabled'] == '1'
-          val = resolve(record, conf).strip
+          val = resolve(record, conf)
           if val.empty?
             row_errors << "#{field.key} が空欄です" if field.required
           elsif val.include?("\t") || val.match?(/[\r\n]/)
             row_errors << "#{field.key} にタブまたは改行が含まれています"
           else
+            field_errors, field_warnings = [], []
+            @rules.source(field.key, val, errors: field_errors, warnings: field_warnings, new_species: @new_species)
+            origin = conf['mode'] == 'column' ? "（CSV列 #{conf['column']}）" : '（固定値）'
+            row_errors.concat(field_errors.map { |message| "#{message} #{origin}" })
+            warnings.concat(field_warnings.map { |message| "CSV #{row_no}行（#{entry}）: #{message} #{origin}" })
             qualifiers[field.key] = val
           end
         end
+        feature_lines = @features.rows(record, errors: row_errors)
         if row_errors.any?
           errors.concat(row_errors.map { |message| "CSV #{row_no}行（#{entry}）: #{message}" })
           next
@@ -80,16 +85,23 @@ module DdbjMss
         end
 
         annotation_lines.concat(source_rows(entry, seq.length, qualifiers))
-        annotation_lines.concat(feature_rows(seq.length))
+        annotation_lines.concat(feature_lines)
         sequence_lines << ">#{entry}"
         seq.scan(/.{1,70}/).each { |segment| sequence_lines << segment }
         sequence_lines << '//'
         manifest_rows << [row_no, entry, seq.length, digest]
       end
 
+      return Result.new(errors: errors, warnings: warnings) if errors.any?
+
+      annotation = annotation_lines.join("\n") + "\n"
+      sequences = sequence_lines.join("\n") + "\n"
+      errors.concat(OutputValidator.errors(annotation: annotation, sequences: sequences, entries: seen_ids.to_a))
+      return Result.new(errors: errors, warnings: warnings) if errors.any?
+
       Result.new(
-        annotation: annotation_lines.join("\n") + "\n",
-        sequences: sequence_lines.join("\n") + "\n",
+        annotation: annotation,
+        sequences: sequences,
         manifest: CSV.generate(col_sep: "\t", row_sep: "\n") { |out| manifest_rows.each { |r| out << r } },
         errors: errors, warnings: warnings
       )
@@ -110,7 +122,15 @@ module DdbjMss
       end
     end
 
-    def validate_configuration(errors)
+    def validate_configuration(errors, warnings)
+      @rules.common(submitter: @submitter, reference: @reference,
+                    hold_date: @hold_date, new_species: @new_species, errors: errors, warnings: warnings)
+      if @csv.columns.include?('country')
+        warnings << 'CSVにcountry列があります。採集地として使う場合はgeo_loc_nameへ明示的に対応付けてください。SUBMITTERのcountryは連絡先の国なので変更しません'
+      end
+      if @mappings.key?('country') || @mappings.key?(:country)
+        errors << 'source countryは廃止済みです。geo_loc_nameへ対応付けてください'
+      end
       errors << 'entry_idのCSV列が選択されていません' unless @csv.columns.include?(@entry_column)
       errors << '塩基配列のCSV列が選択されていません' unless @csv.columns.include?(@sequence_column)
       Catalog.source_fields.each do |field|
@@ -148,15 +168,9 @@ module DdbjMss
           errors << "REFERENCE: Publishedの場合、#{field}が必要です" if @reference[field].to_s.strip.empty?
         end
       end
-      ftype = @feature['type'].to_s
-      errors << 'FeatureはnoneまたはrRNAを選択してください（CDSは未実装）' unless %w[none rRNA].include?(ftype)
-      if ftype == 'rRNA'
-        errors << 'rRNA: productが必要です' if @feature['product'].to_s.strip.empty?
-        errors << 'rRNA: 配列の完全性を選択してください' unless PARTIAL_MODES.key?(@feature['extent'].to_s)
-      end
+      @features.validate(errors)
       check_safe(@submitter, errors, 'SUBMITTER')
       check_safe(@reference, errors, 'REFERENCE')
-      check_safe(@feature, errors, 'Feature')
     end
 
     def check_safe(hash, errors, label)
@@ -197,6 +211,7 @@ module DdbjMss
           first = false
         end
       end
+      rows << row('', 'DATE', '', 'hold_date', @hold_date) unless @hold_date.empty?
       rows
     end
 
@@ -207,12 +222,6 @@ module DdbjMss
         first = false
         r
       end
-    end
-
-    def feature_rows(length)
-      return [] if @feature['type'] == 'none'
-      location = PARTIAL_MODES.fetch(@feature['extent']).call(length)
-      [row('', 'rRNA', location, 'product', @feature['product'].to_s.strip)]
     end
 
     def row(*items)
