@@ -1,0 +1,13 @@
+<section class="panel">
+  <h1>DDBJ MSS登録ファイル作成</h1>
+  <p>配列とメタデータを含むCSVを読み込み、カラムを対応付けてMSS登録用ファイルを生成します。</p>
+  <p class="caution">DDBJ公式バリデータの代替ではありません。出力後に公式検証が必要です。</p>
+  <% if flash[:alert].present? %><p role="alert" class="error"><%= flash[:alert] %></p><% end %>
+  <%= form_with url: submissions_path, method: :post, multipart: true do %>
+    <%= label_tag :csv_file, 'CSV（UTF-8、ヘッダーあり、20 MB以内）' %>
+    <%= file_field_tag :csv_file, accept: '.csv,text/csv', required: true, title: input_hint('csv_file'), aria: { describedby: 'hint_csv_file' } %>
+    <%= input_help('csv_file') %>
+    <%= submit_tag 'CSVを読み込む', class: 'primary', title: 'CSVの文字コード・ヘッダー・列数を確認してプレビューを表示します' %>
+  <% end %>
+  <p class="muted">CSVはローカルのtmp/ddbj_mss_importsに一時保存されます。自動送信しません。</p>
+</section>

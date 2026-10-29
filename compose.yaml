@@ -1,0 +1,28 @@
+name: ddbj-converter
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.local
+    working_dir: /app
+    environment:
+      RAILS_ENV: development
+      PORT: "3000"
+      PIDFILE: /tmp/ddbj-server.pid
+    # コンテナ内では転送を受ける。ホスト側の公開はループバックだけに限定。
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - .:/app
+    command:
+      - bash
+      - -c
+      - bundle exec rails db:prepare && exec bundle exec rails server -b 0.0.0.0 -p 3000 -P /tmp/ddbj-server.pid
+    init: true
+    healthcheck:
+      test: ["CMD", "ruby", "-rnet/http", "-e", "exit(Net::HTTP.get_response(URI('http://127.0.0.1:3000/')).code == '200' ? 0 : 1)"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 6

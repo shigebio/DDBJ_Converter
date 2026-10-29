@@ -1,11 +1,39 @@
-# Architecture
+# 設計
 
-A local Rails/ERB UI and a pure Ruby MSS builder. Each CSV row is one DDBJ entry, with no sequence deduplication. Output: headerless 5-column tab-separated annotation, MSS FASTA with // record terminators, and source-row manifest.
+リポジトリ直下にRails 8.1.4のアプリを配置しています。rails new . でフレームワークの構成を生成した後、従来のrails_overlay/を移行しました。二重管理を避けるためoverlayディレクトリは削除しています。
 
-Workflow: CSV upload → encoding/header checks → local temp file → row preview → column/constant mapping to source qualifiers → COMMON SUBMITTER/REFERENCE and rRNA settings → Ruby validation → file export and warnings → manual official DDBJ validation.
+- app/controllers/submissions_controller.rb: CSV受付、セッション単位の保存、検証呼出し、ダウンロード。
+- app/views/submissions/: 日本語ERB画面。Hotwireはimportmap経由でローカル配信します。
+- lib/ddbj_mss/: Railsに依存しないCSV解析、Qualifierカタログ、検証とMSS出力。
+- test/lib/: 変換処理の単体テスト。
+- test/integration/: CSVアップロードからファイル保存までのHTTP結合テスト。
+- storage/: SQLite。現段階ではマッピング保存用のテーブルはありません。
 
-No biological inference or silent corrections. Reject duplicate entry IDs, invalid DNA characters and missing required fields; preserve equal sequences. Current source Qualifier catalog is curated and incomplete. First version: rRNA or no feature, no CDS; user specifies partial status. Generated outputs are not officially validated.
+処理の流れは、CSV受付 → 文字コード・ヘッダー検査 → ローカル保存 → プレビュー → 対応付けと共通情報の入力 → Rubyによる検証 → ファイル生成 → 利用者による公式DDBJ検証です。
 
-Security: bind to 127.0.0.1. CSV remains locally under tmp/ddbj_mss_imports without automatic cleanup; never commit real research data.
+CSVの1行が1エントリとなり、同一配列を自動統合しません。配列は大文字化します。出力はヘッダーなし5列アノテーション、//終端のMSS配列、CSV行番号・ID・配列長・SHA-256のmanifestです。試料ID専用のmanifest列は今後の課題です。
 
-Next: generate real Rails app at root; test GUI requests; verify official MSS acceptance; versioned Feature/Qualifier catalog; mapping-profile persistence; explicit column combinations; multiple features; CDS translation/strand/frame checks; cleanup policy. See ROADMAP.md.
+CSVと出力の保存先はconfig.x.ddbj_import_root（標準: tmp/ddbj_mss_imports）です。32桁のランダムトークンをセッションに保持し、そのサブディレクトリだけを参照します。ダウンロードは固定の3ファイルだけに限定しています。再生成前に前回の出力を無効化し、検証エラーがあれば保存可能な出力を残しません。テストでは保存先を一時ディレクトリへ変更し、終了後に削除します。
+
+直接起動ではサーバーをループバックへバインドします。Composeではコンテナ内を0.0.0.0で待ち受け、ホストの公開先を127.0.0.1へ限定します。Hostヘッダーはlocalhostと127.0.0.1へ制限します。Rails標準のCSRF保護とERBのHTMLエスケープを利用します。マッピング・連絡先などのフォーム値はログから除外します。アップロードの上限は20 MBです。自動削除、公開ホスティング、公式Validator連携は未実装です。
+
+生成後の結果画面を通常のPOST応答として表示するため、生成フォームはTurboを無効化しています。ダウンロードリンクも通常のブラウザー遷移で扱います。サービス内に画面処理やHTTP依存を持ち込みません。
+
+## 検証と入力案内の分担
+
+- csv_input.rb: UTF-8、ヘッダー、空行、列数などのCSV構造。
+- validation_rules.rb: 採取日・採取地・緯度経度、共通情報などの値の検査。
+- data/geography.json: 出典・確認日付きの国・地域・海洋名一覧。
+- builder.rb: 対応付け、行番号と列名を伴うエラー収集、MSS生成。エラーがあれば部分出力を返しません。
+- output_validator.rb: このアプリの生成形式について、5列構造、sourceの位置、ANNとFASTAのID順序・終端を再検査。任意の外部ANNを読み込む汎用Validatorではありません。
+- guidance.rbとsubmissions_helper.rb: 入力例を一元管理し、title属性と展開可能な説明へ同じ内容を表示。
+
+BioSampleの規則はMSSに適用できる範囲で取り入れます。詳細は[VALIDATION_RULES.md](VALIDATION_RULES.md)を参照してください。
+
+## Featureの対応付け
+
+feature_catalog.rbとdata/features.jsonに、DDBJ推奨対応表の42種類のFeatureと必須・任意・条件付きQualifierを保存しています。features_controller.js（Stimulus）はERBのtemplateを複製し、固有番号を付けてFeatureを追加・削除します。未選択のFeatureは送信しません。CSVの列名はHTMLとして再解釈しません。
+
+FeatureMappingsはCSVの各行からLocationと選択したQualifierを解決し、追加順に出力します。同じ種類を複数追加でき、Locationが空欄ならその行の当該Featureを省略します。座標の解釈やcodon_startの検証・推定は行いません。値なしQualifierのみ、入力の1を空値のQualifier行へ変換し、0と空欄を省略します。
+
+feature_templateのPOSTは選択したFeature用の不足する列をCSV末尾へ追加して返します。元ファイル・既存セル・入力順序を保持し、欠けた値は補いません。テンプレート作成時には登録者情報やQualifierの列選択の完了は要求しません。

@@ -1,0 +1,9 @@
+# ローカル検証用。RubyとOSをイメージのdigestで固定する。
+FROM ruby:3.3-bookworm@sha256:83e8c7a6c1eec6af3015a812c64bc23705d59cdec97ed16f09f83d0971f6c50d
+
+WORKDIR /app
+ENV BUNDLE_FROZEN=true BUNDLE_IGNORE_CONFIG=1 BUNDLE_PATH=/usr/local/bundle RAILS_ENV=development
+
+# 実データや秘密鍵をイメージへコピーしない。
+COPY Gemfile Gemfile.lock ./
+RUN bundle _2.5.22_ --version && bundle _2.5.22_ install --jobs 4 --retry 3

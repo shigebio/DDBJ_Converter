@@ -1,0 +1,6 @@
+# ビルドには依存関係の定義だけを渡す。
+**
+!Gemfile
+!Gemfile.lock
+!Dockerfile.local
+!.dockerignore
