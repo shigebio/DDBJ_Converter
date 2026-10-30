@@ -25,6 +25,7 @@ module DdbjMss
       Field.new(key: 'haplogroup', label: 'ハプログループ', required: false, default_mode: 'column'),
       Field.new(key: 'clone', label: 'クローンID', required: false, default_mode: 'column'),
       Field.new(key: 'bio_material', label: '保存生物材料ID', required: false, default_mode: 'column'),
+      Field.new(key: 'ff_definition', label: '配列の定義文（DDBJ）', required: false, default_mode: 'column'),
       Field.new(key: 'note', label: '備考', required: false, default_mode: 'column')
     ].freeze
 

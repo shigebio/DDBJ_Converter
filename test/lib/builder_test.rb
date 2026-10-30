@@ -122,4 +122,53 @@ class DdbjMssBuilderTest < Minitest::Test
     refute_includes result.annotation, "\tDATE\t"
   end
 
+  def test_slash_dates_are_formatted_without_changing_csv_or_date_precision
+    {'2024/9/18' => '2024-09-18', '2024/09/18' => '2024-09-18',
+     '2024/2/29' => '2024-02-29', '2024' => '2024', '2024-02' => '2024-02',
+     '2024/2025' => '2024/2025', '2024-02/2024-03' => '2024-02/2024-03',
+     '2024-02-29T12:30Z' => '2024-02-29T12:30Z',
+     'missing: control sample' => 'missing: control sample'}.each do |input, expected|
+      options = opts
+      options[:today] = Date.new(2026, 10, 30)
+      options[:csv] = DdbjMss::CsvInput.new("id,sequence,species,date,place,sample\nA001,A,Synthetic organism,#{input},Japan: test,H01\n")
+      result = DdbjMss::Builder.new(**options).build
+      assert result.valid?, result.errors.join(', ')
+      assert_includes result.annotation, "\tcollection_date\t#{expected}\n"
+      assert_equal input, options[:csv].rows.first['date']
+      assert_equal(input != expected, result.warnings.any? { |w| w.include?('整形して出力') })
+    end
+  end
+
+  def test_invalid_ambiguous_and_future_slash_dates_are_rejected
+    %w[2023/2/29 2024/2/30 2024/13/1 2024/0/1 2024/1/0 0000/1/1
+       18/9/2024 9/18/2024 24/9/18 2024/9 45553 2026/10/31].each do |input|
+      options = opts
+      options[:today] = Date.new(2026, 10, 30)
+      options[:mappings]['collection_date'] = { 'mode' => 'constant', 'value' => input }
+      result = DdbjMss::Builder.new(**options).build
+      refute result.valid?, input
+      assert result.errors.any? { |e| e.include?('collection_date') }, input
+      assert_nil result.annotation
+    end
+  end
+
+  def test_definition_and_optional_phone_are_preserved
+    options = opts
+    definition = '@@[organism]@@ @@[isolate]@@ mitochondrial cytb gene, partial cds'
+    options[:mappings]['ff_definition'] = { 'enabled' => '1', 'mode' => 'constant', 'value' => definition }
+    options[:mappings]['collection_date'] = { 'mode' => 'constant', 'value' => '2024/9/18' }
+    options[:submitter]['phone'] = '81-00-0000-0000'
+    result = DdbjMss::Builder.new(**options).build
+    assert result.valid?, result.errors.join(', ')
+    assert_equal 2, result.annotation.scan("\tff_definition\t#{definition}\n").size
+    assert_includes result.annotation, "\tphone\t81-00-0000-0000\n"
+    assert_includes result.annotation, "\tcollection_date\t2024-09-18\n"
+    options[:mappings]['ff_definition'].delete('enabled')
+    options[:submitter]['phone'] = ''
+    result = DdbjMss::Builder.new(**options).build
+    assert result.valid?, result.errors.join(', ')
+    refute_includes result.annotation, "\tff_definition\t"
+    refute_includes result.annotation, "\tphone\t"
+  end
+
 end

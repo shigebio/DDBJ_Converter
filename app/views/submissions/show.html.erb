@@ -82,7 +82,7 @@
     <h2>4. 登録者情報（SUBMITTER・全配列共通）</h2>
     <p>登録者略記は <code>Example,T.</code> の形式で、カンマ直後に空白を入れません。複数名はセミコロンで区切ってください。</p>
     <div class="form-grid">
-      <% {ab_names: '登録者略記（複数可）',contact: '連絡担当者の氏名',email: 'メール',institute: '所属機関',department: '部局（任意）',country: '連絡先の国',state: '都道府県（任意）',city: '市区町村（任意）',street: '住所（任意）',zip: '郵便番号（任意）'}.each do |key, label| %>
+      <% {ab_names: '登録者略記（複数可）',contact: '連絡担当者の氏名',email: 'メール',phone: '電話番号（任意）',institute: '所属機関',department: '部局（任意）',country: '連絡先の国',state: '都道府県（任意）',city: '市区町村（任意）',street: '住所（任意）',zip: '郵便番号（任意）'}.each do |key, label| %>
         <div><%= label_tag "submitter_#{key}", label %><%= text_field_tag "submitter[#{key}]", form_value('submitter', key), id: "submitter_#{key}", required: %i[ab_names contact email institute country].include?(key), title: input_hint(key), aria: { describedby: "hint_submitter_#{key}" } %><%= input_help(key, id: "submitter_#{key}") %></div>
       <% end %>
     </div>

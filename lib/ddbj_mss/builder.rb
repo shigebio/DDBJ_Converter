@@ -58,6 +58,13 @@ module DdbjMss
           conf = mapping_for(field.key)
           next unless field.required || conf['enabled'] == '1'
           val = resolve(record, conf)
+          if field.key == 'collection_date'
+            normalized = @rules.normalize_collection_date(val)
+            if normalized != val
+              warnings << "CSV #{row_no}行（#{entry}）: collection_date: #{val} を #{normalized} に整形して出力します"
+              val = normalized
+            end
+          end
           if val.empty?
             row_errors << "#{field.key} が空欄です" if field.required
           elsif val.include?("\t") || val.match?(/[\r\n]/)
@@ -188,7 +195,7 @@ module DdbjMss
     def common_rows
       rows = []
       submitter_fields = [['ab_name', split_names(@submitter['ab_names'])]]
-      %w[contact email institute department country state city street zip].each do |k|
+      %w[contact email phone institute department country state city street zip].each do |k|
         submitter_fields << [k, [@submitter[k].to_s.strip]] unless @submitter[k].to_s.strip.empty?
       end
       first = true

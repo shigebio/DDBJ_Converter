@@ -6,7 +6,7 @@ require 'json'
 module DdbjMss
   # BioSampleの共通項目を参考にしたMSS向けローカル検査。公式検証の代替ではない。
   class ValidationRules
-    VERSION = '2026-10-28'
+    VERSION = '2026-10-30'
     GEOGRAPHY = JSON.parse(File.read(File.join(__dir__, 'data', 'geography.json'))).freeze
     MISSING_REASONS = [
       'missing: lab stock', 'missing: synthetic construct', 'missing: human-identifiable',
@@ -23,6 +23,17 @@ module DdbjMss
 
     def initialize(today: Time.now.getlocal('+09:00').to_date)
       @today = today
+    end
+
+    # 年月日がすべて明示されたスラッシュ形式だけをISO形式へ整える。
+    # 不正な日付や曖昧な表記は変更せず、通常の検査でエラーにする。
+    def normalize_collection_date(value)
+      match = %r{\A([1-9]\d{3})/(\d{1,2})/(\d{1,2})\z}.match(value)
+      return value unless match
+      year, month, day = match.captures.map(&:to_i)
+      return value unless Date.valid_date?(year, month, day)
+
+      format('%04d-%02d-%02d', year, month, day)
     end
 
     # 値の補正や推測は行わない。呼出側がCSV行番号とフィールド名を付ける。

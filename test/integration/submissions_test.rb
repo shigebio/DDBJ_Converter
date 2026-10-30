@@ -441,6 +441,25 @@ class SubmissionsTest < ActionDispatch::IntegrationTest
     assert_form_subset(JSON.parse(options.to_json), rendered_form_values)
   end
 
+  test "スラッシュ日付と定義文と電話番号を出力しフォームにも保持する" do
+    upload(synthetic_csv(1).sub('2026-01-01', '2024/9/18'))
+    follow_redirect!
+    assert_select 'input[name=?]', 'submitter[phone]'
+    assert_select 'input[name=?]', 'mapping[ff_definition][enabled]'
+    options = export_options
+    options[:submitter][:phone] = '81-00-0000-0000'
+    options[:mapping][:ff_definition] = { enabled: '1', mode: 'constant', value: '@@[organism]@@ synthetic DNA' }
+    post export_submissions_path, params: options
+    assert_response :success
+    assert_includes response.body, '2024/9/18 を 2024-09-18 に整形'
+    get download_submission_path(filename: 'annotation.ann')
+    assert_includes response.body, "\tcollection_date\t2024-09-18\n"
+    assert_includes response.body, "\tff_definition\t@@[organism]@@ synthetic DNA\n"
+    assert_includes response.body, "\tphone\t81-00-0000-0000\n"
+    get current_submission_path
+    assert_form_subset(JSON.parse(options.to_json), rendered_form_values)
+  end
+
   private
 
   # template内の未追加Featureを除き、ブラウザーが送信する値を組み立てる。

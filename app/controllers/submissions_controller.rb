@@ -115,7 +115,7 @@ class SubmissionsController < ApplicationController
     state = params.permit(
       :entry_column, :sequence_column, :hold_date, :new_species, :feature_kind,
       mapping: mappings,
-      submitter: %i[ab_names contact email institute department country state city street zip],
+      submitter: %i[ab_names contact email phone institute department country state city street zip],
       reference: %i[title ab_names status year journal volume start_page end_page]
     ).to_h
     state['features'] = feature_configs

@@ -111,3 +111,15 @@ DDBJへ提出可能であるとは判定していません。
 - 空欄・チェック解除・Feature削除を保持し、新CSV・別セッションと設定を分離することを確認。
 - Feature用CSV保存のエラー後の復元、長い入力、HTMLエスケープ、保存JSONのダウンロード拒否を確認。
 - 入力内容はCookieへ格納せず、CSVと同じローカル作業ディレクトリへ保存する。
+
+
+## 2026-10-30: スラッシュ日付とANN項目の保持
+
+- collection_dateのYYYY/M/Dを、年月日が実在する場合のみYYYY-MM-DDへ整形。入力CSVは変更せず、行番号付きで変換を通知。
+- 年のみ・年月のみ・ISO期間・UTC日時・欠測理由は保持。不正日付、曖昧な月日順、Excelシリアル値、未来日は拒否。
+- sourceのff_definitionとSUBMITTERのphoneを任意項目として入力・保存・出力。未選択・空欄は出力しない。
+- 既存DockerイメージでRails全テスト: 72 runs, 1468 assertions, 0 failures, 0 errors, 0 skips。zeitwerk:checkも成功。
+- ユーザー提供の461行CSVをローカルで変換し成功。テスト用に全配列がAなのでsourceは全件1..1。
+- メモリ上だけで同じIDの提供FASTA配列を使用し、元ANNと照合。全461件のID順序、source範囲、Feature、Qualifier値、COMMON情報、FASTA配列が一致。比較ではQualifierの並び順と元ANNのQualifier名末尾空白を除外。バイト単位の同一性を主張するものではない。
+- 残る通知は日付整形、同一配列、未同定種名。実データはリポジトリへ保存せず、外部送信もしていない。
+- DDBJ公式Validator / UMEは未実行。codon_startやLocationなどの生物学的妥当性は検査対象外。
