@@ -4,7 +4,7 @@
     <p class="caution">CSVの行番号・項目名とエラー内容を確認し、CSVまたはフォームの入力を修正してください。無断で不正行を除外して部分出力しません。</p>
     <ul class="errors"><% @errors.first(150).each do |message| %><li><%= message %></li><% end %></ul>
     <% if @errors.length > 150 %><p>残り <%= @errors.length - 150 %> 件は非表示です。</p><% end %>
-    <p><%= link_to '対応付け画面へ戻る（フォームは再入力）', current_submission_path %> / <%= link_to 'CSVを読み込み直す', root_path %></p>
+    <p><%= link_to '対応付け画面へ戻る（入力内容を保持）', current_submission_path %> / <%= link_to 'CSVを読み込み直す', root_path %></p>
   </section>
 <% else %>
   <section class="panel"><h2>生成完了：<%= @count %> 配列</h2>

@@ -1,4 +1,9 @@
 module SubmissionsHelper
+  def form_value(*keys, default: nil)
+    value = (@form_state || {}).dig(*keys.map(&:to_s))
+    value.nil? ? default : value
+  end
+
   def input_hint(key)
     DdbjMss::Guidance.fetch(key)
   end
