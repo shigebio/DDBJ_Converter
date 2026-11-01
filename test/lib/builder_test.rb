@@ -171,4 +171,20 @@ class DdbjMssBuilderTest < Minitest::Test
     refute_includes result.annotation, "\tphone\t"
   end
 
+  def test_organelle_blank_rows_are_omitted_without_dropping_entries
+    options = opts
+    options[:csv] = DdbjMss::CsvInput.new("id,sequence,species,date,place,sample,source_organelle\nA001,A,Synthetic organism,2024-01-01,Japan,H01,mitochondrion\nA002,A,Synthetic organism,2024-01-01,Japan,H02,\n")
+    options[:mappings]['organelle'] = { 'enabled' => '1', 'mode' => 'column', 'column' => 'source_organelle' }
+    result = DdbjMss::Builder.new(**options).build
+    assert result.valid?, result.errors.join(', ')
+    assert_equal ['A001', 'A002'], result.annotation.scan(/^(A\d+)\tsource/).flatten
+    assert_equal 1, result.annotation.scan("\torganelle\tmitochondrion\n").length
+    refute_includes result.annotation.split("A002\tsource").last, "\torganelle\t"
+    options[:mappings]['organelle']['column'] = 'species'
+    result = DdbjMss::Builder.new(**options).build
+    refute result.valid?
+    assert result.errors.any? { |e| e.include?('Synthetic organism') && e.include?('CSV列 species') }
+    assert_nil result.annotation
+  end
+
 end

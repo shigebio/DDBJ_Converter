@@ -27,7 +27,7 @@
   </section>
   <section class="panel">
     <h2>2. 試料の由来（sourceのQualifier）</h2>
-    <p class="muted">必須項目は常に使用。任意項目はチェックした場合だけ出力します。行ごとの値を使う場合は取得方法を「CSV列」にし、隣のプルダウンで列を選択します。全行で同じ値を使う場合だけ「固定値」を選び、値を入力してください。表記の自動修正はしません。</p>
+    <p class="muted">必須項目は常に使用。任意項目はチェックした場合だけ出力します。行ごとの値を使う場合は取得方法を「CSV列」にし、隣のプルダウンで列を選択します。全行で同じ値を使う場合だけ「固定値」を選び、値を入力してください。日付のYYYY/M/DはISO形式へ整形します。その他の値は自動修正しません。</p>
     <% if @csv.columns.include?('country') %>
       <p role="status" class="caution">CSVにcountry列があります。採集地の場合はgeo_loc_nameへ明示的に対応付けてください。登録者の連絡先のcountryとは別の項目です。</p>
     <% end %>
@@ -38,9 +38,16 @@
         <tr>
           <td><% if field.required %><strong>必須</strong><% else %><%= check_box_tag "mapping[#{field.key}][enabled]", '1', form_value('mapping', field.key, 'enabled') == '1', title: input_hint(field.key), aria: { label: "#{field.label}を出力", describedby: "hint_#{field.key}" } %><% end %></td>
           <td><code><%= field.key %></code><div><%= field.label %></div><%= input_help(field.key) %></td>
-          <td><%= select_tag "mapping[#{field.key}][mode]", options_for_select([['CSV列','column'],['固定値','constant']], form_value('mapping', field.key, 'mode', default: field.default_mode)), title: input_hint(field.key), aria: { label: "#{field.label}の取得方法", describedby: "hint_#{field.key}" } %></td>
+          <td><%= select_tag "mapping[#{field.key}][mode]", options_for_select([['CSV列','column'],['固定値','constant']], form_value('mapping', field.key, 'mode', default: @detected[field.key].present? ? 'column' : field.default_mode)), title: input_hint(field.key), aria: { label: "#{field.label}の取得方法", describedby: "hint_#{field.key}" } %></td>
           <td><%= select_tag "mapping[#{field.key}][column]", options_for_select([['選択してください','']] + @csv.columns.map { |c| [c,c] }, form_value('mapping', field.key, 'column', default: @detected[field.key])), title: input_hint(field.key), aria: { label: "#{field.label}のCSV列", describedby: "hint_#{field.key}" } %></td>
-          <td><%= text_field_tag "mapping[#{field.key}][value]", form_value('mapping', field.key, 'value', default: field.default_value), placeholder: '全配列で共通の場合のみ入力', title: input_hint(field.key), aria: { label: "#{field.label}の固定値", describedby: "hint_#{field.key}" } %></td>
+          <td>
+            <% if field.key == 'organelle' %>
+              <% value = form_value('mapping', field.key, 'value', default: '').to_s %>
+              <%= select_tag "mapping[#{field.key}][value]", options_for_select(organelle_options(value), value), title: input_hint(field.key), aria: { label: "#{field.label}の固定値", describedby: "hint_#{field.key}" } %>
+            <% else %>
+              <%= text_field_tag "mapping[#{field.key}][value]", form_value('mapping', field.key, 'value', default: field.default_value), placeholder: '全配列で共通の場合のみ入力', title: input_hint(field.key), aria: { label: "#{field.label}の固定値", describedby: "hint_#{field.key}" } %>
+            <% end %>
+          </td>
         </tr>
       <% end %>
       </tbody>

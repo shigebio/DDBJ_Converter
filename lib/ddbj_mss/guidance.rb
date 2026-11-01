@@ -13,7 +13,7 @@ module DdbjMss
       'geo_loc_name' => '例 Japan: Nagano、Pacific Ocean。国・海域名は公式リストの表記に合わせ、1地点を記載します。sourceの旧countryはgeo_loc_nameへ対応付けます。欠測時はmissing: control sampleなどの所定理由が必要です。',
       'isolate' => '例 SAMPLE001。研究内で試料を区別する識別子を記載します。配列が同一でも別試料を統合しません。',
       'specimen_voucher' => '例 TEST:Mamm:001、personal:Example:001。[機関コード:[コレクションコード:]]標本ID。これは書式例であり、機関コードの実在確認は別途必要です。',
-      'organelle' => '例 mitochondrion、plastid:chloroplast。実際に細胞小器官由来の場合だけ選択します。核ゲノム由来のTYRなどでは出力しません。遺伝子名から由来や遺伝暗号表を自動推定しません。',
+      'organelle' => '核ゲノム由来は出力不要です。混在CSVではsource_organelleなどの列を選び、核由来の行は空欄にすると省略します。全行共通なら固定値の候補（例 mitochondrion、plastid:chloroplast）、または出力しないを選択します。遺伝子名から由来を推定しません。',
       'lat_lon' => '例 35.12 N 138.45 E。緯度0〜90、経度0〜180、小数8桁以内。符号ではなくN/S・E/Wを使います。国との地理的一致は自動照合しません。',
       'altitude' => '例 330.12 m、-12.5 m。海面基準の標高を数値・半角空白・mで記載します。',
       'collected_by' => '例 Test Example。採集者の氏名または団体名を半角英字で記載します。',
@@ -49,7 +49,7 @@ module DdbjMss
       'start_page' => '例 101。掲載済みの場合は必須です。',
       'end_page' => '例 110。掲載済みの場合は必須です。',
       'hold_date' => '例 20271115。半角8桁YYYYMMDD、今日以降。12月29日〜1月3日を避けて指定します。空欄ならCOMMONのDATEを出力せず、登録後の即時公開を希望する扱いです。',
-      'export' => '入力内容を検証し、エラーがない場合にANN・FASTA・manifestを作成します。公式Validatorでの確認は別途必要です。'
+      'export' => '入力内容を検証し、エラーがない場合にANN・FASTAを作成します。公式Validatorでの確認は別途必要です。'
     }.freeze
 
     def self.fetch(key)

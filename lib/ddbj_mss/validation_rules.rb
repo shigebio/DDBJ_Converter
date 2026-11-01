@@ -61,7 +61,7 @@ module DdbjMss
       when 'mol_type'
         errors << 'mol_type: 規定値から選択してください（例 genomic DNA）。rRNA遺伝子のDNAにもgenomic DNAを使用します' unless MOL_TYPES.include?(value)
       when 'organelle'
-        errors << 'organelle: 規定値から選択してください。核ゲノム由来の場合はこの項目を出力しません' unless ORGANELLES.include?(value)
+        errors << "organelle: #{value.inspect} は規定値ではありません。対応するCSV列を確認するか、固定値の候補（例 mitochondrion、plastid:chloroplast）から選択してください。核ゲノム由来は空欄または出力対象外にしてください" unless ORGANELLES.include?(value)
       when 'altitude'
         errors << 'altitude: 数値と半角空白とmで記載してください（例 -12.5 m）' unless value.match?(/\A-?\d+(?:\.\d+)? m\z/)
       when 'specimen_voucher', 'bio_material'

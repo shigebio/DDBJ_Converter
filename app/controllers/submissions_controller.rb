@@ -10,8 +10,7 @@ class SubmissionsController < ApplicationController
   MAX_UPLOAD_BYTES = 20 * 1024 * 1024
   DOWNLOADABLE = {
     'annotation.ann' => 'text/plain; charset=utf-8',
-    'sequences.fasta' => 'text/plain; charset=utf-8',
-    'manifest.tsv' => 'text/tab-separated-values; charset=utf-8'
+    'sequences.fasta' => 'text/plain; charset=utf-8'
   }.freeze
 
   def new; end
@@ -71,7 +70,6 @@ class SubmissionsController < ApplicationController
     if result.valid?
       File.binwrite(import_directory.join('annotation.ann'), result.annotation)
       File.binwrite(import_directory.join('sequences.fasta'), result.sequences)
-      File.binwrite(import_directory.join('manifest.tsv'), result.manifest)
       @count = csv.rows.length
     end
     render :result, status: result.valid? ? :ok : :unprocessable_entity
@@ -156,6 +154,10 @@ class SubmissionsController < ApplicationController
       'geo_loc_name' => %w[geo_loc_name locality location place],
       'isolate' => %w[isolate sample_id sample]
     }
+    # source_付きの明示的な列名も候補にする。任意項目の使用は自動で有効にしない。
+    DdbjMss::Catalog.source_fields.each do |field|
+      guessed[field.key] = ([field.key, "source_#{field.key}"] + guessed.fetch(field.key, [])).uniq
+    end
     guessed.transform_values do |candidates|
       candidates.find { |c| @csv.columns.include?(c) } || ''
     end

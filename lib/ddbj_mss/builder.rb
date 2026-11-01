@@ -2,7 +2,6 @@
 
 require 'set'
 require 'digest'
-require 'csv'
 require_relative 'catalog'
 require_relative 'csv_input'
 require_relative 'validation_rules'
@@ -11,7 +10,7 @@ require_relative 'feature_mappings'
 
 module DdbjMss
   class Builder
-    Result = Struct.new(:annotation, :sequences, :manifest, :errors, :warnings, keyword_init: true) do
+    Result = Struct.new(:annotation, :sequences, :errors, :warnings, keyword_init: true) do
       def valid? = errors.empty?
     end
 
@@ -38,7 +37,6 @@ module DdbjMss
 
       annotation_lines = common_rows
       sequence_lines = []
-      manifest_rows = [['csv_row', 'entry_id', 'length', 'sha256']]
       seen_ids = Set.new
       seen_sequences = {}
 
@@ -96,7 +94,6 @@ module DdbjMss
         sequence_lines << ">#{entry}"
         seq.scan(/.{1,70}/).each { |segment| sequence_lines << segment }
         sequence_lines << '//'
-        manifest_rows << [row_no, entry, seq.length, digest]
       end
 
       return Result.new(errors: errors, warnings: warnings) if errors.any?
@@ -109,7 +106,6 @@ module DdbjMss
       Result.new(
         annotation: annotation,
         sequences: sequences,
-        manifest: CSV.generate(col_sep: "\t", row_sep: "\n") { |out| manifest_rows.each { |r| out << r } },
         errors: errors, warnings: warnings
       )
     end
@@ -150,7 +146,8 @@ module DdbjMss
         if config['mode'] == 'column' && !@csv.columns.include?(config['column'])
           errors << "#{field.key}: 指定したCSV列がありません"
         end
-        if config['mode'] == 'constant' && config['value'].to_s.strip.empty?
+        omit_organelle = field.key == 'organelle' && config['value'].to_s.empty?
+        if config['mode'] == 'constant' && config['value'].to_s.strip.empty? && !omit_organelle
           errors << "#{field.key}: 固定値が空欄です"
         end
       end

@@ -11,7 +11,6 @@
     <p>CSVの対応付けとファイル構造を確認し、MSS用ファイルを生成しました。codon_start・翻訳・読み枠・Locationの妥当性は判定していません。入力値をそのまま出力しています。</p>
     <p><%= link_to 'annotation.ann を保存', download_submission_path(filename: 'annotation.ann'), data: { turbo: false } %></p>
     <p><%= link_to 'sequences.fasta を保存', download_submission_path(filename: 'sequences.fasta'), data: { turbo: false } %></p>
-    <p><%= link_to 'manifest.tsv を保存', download_submission_path(filename: 'manifest.tsv'), data: { turbo: false } %></p>
   </section>
 <% end %>
 <% if @warnings.present? %><section class="panel"><h2>要確認：<%= @warnings.length %> 件</h2><ul><% @warnings.first(100).each do |message| %><li><%= message %></li><% end %></ul></section><% end %>
