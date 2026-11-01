@@ -43,7 +43,7 @@ bootstrapはRubyの版を確認し、Bundlerをlockfileの版にそろえ、gem�
 
 ## 使い方
 
-1. ヘッダー付きUTF-8 CSVを読み込みます。上限は20 MBです。
+1. ヘッダー付きUTF-8 CSVを読み込みます。上限は20 MBです。→[テンプレート](https://github.com/shigebio/DDBJ_Converter/blob/main/template.csv)
 2. CSVの1行目から列名を自動認識し、プルダウンに追加します。プレビューを確認し、エントリIDと配列の列を選びます。列名の手入力やDDBJ項目名への変更は不要です。日本語の列名も選べます。
 3. source QualifierにCSV列または固定値を対応付けます。任意項目は明示的にチェックした場合だけ出力します。
 4. 必要なFeatureを追加し、LocationとQualifierをCSV列へ対応付けます。同じFeatureも複数追加できます。SUBMITTER / REFERENCE、必要な場合は公開保留日を入力します。
