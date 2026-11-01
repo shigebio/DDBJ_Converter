@@ -8,7 +8,7 @@
 
 | 項目 | 検査・表示 | 根拠 |
 | --- | --- | --- |
-| collection_date | 実在するISO日付、日付範囲、UTC日時、未来日、前後関係。45553などのExcelシリアル値や旧形式の日付を拒否 | BS_R0007、BS_R0136、BS_R0040、DDBJ Qualifiers |
+| collection_date | YYYY/M/Dは実在日を確認してISO形式へ整形し通知。ISO日付、日付範囲、UTC日時、未来日、前後関係。45553などのExcelシリアル値や旧形式の日付を拒否 | BS_R0007、BS_R0136、BS_R0040、DDBJ Qualifiers |
 | 採取日・採取地の欠測 | 理由付きmissing表記を検査。通常の空欄や単なるmissingで必須条件を回避しない | BS_R0137 |
 | geo_loc_name | 国・地域・海洋名の公開一覧との一致と、コロン以降の地域表記。歴史的名称は警告 | BS_R0008、BS_R0094 |
 | lat_lon | N/S/E/W、緯度±90・経度±180、小数点以下最大8桁 | BS_R0009、BS_R0139 |
@@ -32,7 +32,9 @@
 - ab_nameは「Example,T.」のように入力します。複数名はセミコロンで区切ります。氏名を自動整形しません。現在の形式検査に合わない複合姓などは、公式表記を確認して規則を拡張する必要があります。
 - 公開保留日はCOMMONのDATEへ出力します。年末年始の除外は今回提供された指摘に基づくローカル規則です。他の休業日・祝日は判定していません。
 - sourceのエントリ名を第1列へ出力し、生成後にも列構造を検査します。
+- collection_dateのYYYY/M/D形式だけは年月日を変えずYYYY-MM-DDへ整形します。月日順が曖昧な表記や不正日付は変換しません。
 - collection_dateにExcelシリアル値が入っていた場合、元の採取日を確認してCSVを修正します。日付を推測して変換しません。
+- ff_definitionは任意のsource項目としてメタ表記をそのまま出力します。SUBMITTERのphoneも任意入力として保持します。参照: https://www.ddbj.nig.ac.jp/ddbj/file-format.html （2026-10-30確認）。
 - sourceのcountryは出力しません。CSVにcountry列があっても自動で意味を決めず、利用者がgeo_loc_nameへ対応付けます。SUBMITTERのcountryは引き続き使用します。
 - 「Genus sp.」を一律に禁止しません。新種提唱の場合だけ識別子を要求します。分類の正当性や分類データベースへの登録状況は照会していません。
 - 核由来かミトコンドリア由来かを遺伝子名から推測しません。organelleの既定値をなくしました。Featureのproductを遺伝子名で判定する検査は行いません。

@@ -19,7 +19,7 @@
       <% {entry_column: 'エントリID（最大32文字）', sequence_column: '塩基配列（IUPAC DNA）'}.each do |key, label| %>
         <div>
           <%= label_tag key, label %>
-          <%= select_tag key, options_for_select([['選択してください', '']] + @csv.columns.map { |c| [c,c] }, @detected[key.to_s]), required: true, title: input_hint(key), aria: { describedby: "hint_#{key}" } %>
+          <%= select_tag key, options_for_select([['選択してください', '']] + @csv.columns.map { |c| [c,c] }, form_value(key, default: @detected[key.to_s])), required: true, title: input_hint(key), aria: { describedby: "hint_#{key}" } %>
           <%= input_help(key) %>
         </div>
       <% end %>
@@ -27,7 +27,7 @@
   </section>
   <section class="panel">
     <h2>2. 試料の由来（sourceのQualifier）</h2>
-    <p class="muted">必須項目は常に使用。任意項目はチェックした場合だけ出力します。行ごとの値を使う場合は取得方法を「CSV列」にし、隣のプルダウンで列を選択します。全行で同じ値を使う場合だけ「固定値」を選び、値を入力してください。表記の自動修正はしません。</p>
+    <p class="muted">必須項目は常に使用。任意項目はチェックした場合だけ出力します。行ごとの値を使う場合は取得方法を「CSV列」にし、隣のプルダウンで列を選択します。全行で同じ値を使う場合だけ「固定値」を選び、値を入力してください。日付のYYYY/M/DはISO形式へ整形します。その他の値は自動修正しません。</p>
     <% if @csv.columns.include?('country') %>
       <p role="status" class="caution">CSVにcountry列があります。採集地の場合はgeo_loc_nameへ明示的に対応付けてください。登録者の連絡先のcountryとは別の項目です。</p>
     <% end %>
@@ -36,11 +36,18 @@
       <tbody>
       <% @fields.each do |field| %>
         <tr>
-          <td><% if field.required %><strong>必須</strong><% else %><%= check_box_tag "mapping[#{field.key}][enabled]", '1', false, title: input_hint(field.key), aria: { label: "#{field.label}を出力", describedby: "hint_#{field.key}" } %><% end %></td>
+          <td><% if field.required %><strong>必須</strong><% else %><%= check_box_tag "mapping[#{field.key}][enabled]", '1', form_value('mapping', field.key, 'enabled') == '1', title: input_hint(field.key), aria: { label: "#{field.label}を出力", describedby: "hint_#{field.key}" } %><% end %></td>
           <td><code><%= field.key %></code><div><%= field.label %></div><%= input_help(field.key) %></td>
-          <td><%= select_tag "mapping[#{field.key}][mode]", options_for_select([['CSV列','column'],['固定値','constant']], field.default_mode), title: input_hint(field.key), aria: { label: "#{field.label}の取得方法", describedby: "hint_#{field.key}" } %></td>
-          <td><%= select_tag "mapping[#{field.key}][column]", options_for_select([['選択してください','']] + @csv.columns.map { |c| [c,c] }, @detected[field.key]), title: input_hint(field.key), aria: { label: "#{field.label}のCSV列", describedby: "hint_#{field.key}" } %></td>
-          <td><%= text_field_tag "mapping[#{field.key}][value]", field.default_value, placeholder: '全配列で共通の場合のみ入力', title: input_hint(field.key), aria: { label: "#{field.label}の固定値", describedby: "hint_#{field.key}" } %></td>
+          <td><%= select_tag "mapping[#{field.key}][mode]", options_for_select([['CSV列','column'],['固定値','constant']], form_value('mapping', field.key, 'mode', default: @detected[field.key].present? ? 'column' : field.default_mode)), title: input_hint(field.key), aria: { label: "#{field.label}の取得方法", describedby: "hint_#{field.key}" } %></td>
+          <td><%= select_tag "mapping[#{field.key}][column]", options_for_select([['選択してください','']] + @csv.columns.map { |c| [c,c] }, form_value('mapping', field.key, 'column', default: @detected[field.key])), title: input_hint(field.key), aria: { label: "#{field.label}のCSV列", describedby: "hint_#{field.key}" } %></td>
+          <td>
+            <% if field.key == 'organelle' %>
+              <% value = form_value('mapping', field.key, 'value', default: '').to_s %>
+              <%= select_tag "mapping[#{field.key}][value]", options_for_select(organelle_options(value), value), title: input_hint(field.key), aria: { label: "#{field.label}の固定値", describedby: "hint_#{field.key}" } %>
+            <% else %>
+              <%= text_field_tag "mapping[#{field.key}][value]", form_value('mapping', field.key, 'value', default: field.default_value), placeholder: '全配列で共通の場合のみ入力', title: input_hint(field.key), aria: { label: "#{field.label}の固定値", describedby: "hint_#{field.key}" } %>
+            <% end %>
+          </td>
         </tr>
       <% end %>
       </tbody>
@@ -48,7 +55,7 @@
     <div class="form-grid">
       <div>
         <%= label_tag :new_species, '未同定名での新種提唱予定' %>
-        <%= select_tag :new_species, options_for_select([['未指定（注意点を表示）','unspecified'],['提唱予定あり','yes'],['提唱予定なし','no']]), title: input_hint('new_species'), aria: { describedby: 'hint_new_species' } %>
+        <%= select_tag :new_species, options_for_select([['未指定（注意点を表示）','unspecified'],['提唱予定あり','yes'],['提唱予定なし','no']], form_value('new_species', default: 'unspecified')), title: input_hint('new_species'), aria: { describedby: 'hint_new_species' } %>
         <%= input_help('new_species') %>
       </div>
     </div>
@@ -59,12 +66,17 @@
     <p class="muted">必須・条件付きの表示はDDBJの対応表に基づきます。codon_start・翻訳・読み枠・遺伝暗号・座標の妥当性は検証も推定もしません。入力された値をそのまま出力します。</p>
     <div class="actions">
       <label for="feature_kind">追加するFeature</label>
-      <%= select_tag :feature_kind, options_for_select([['選択してください', '']] + DdbjMss::FeatureCatalog.features.map { |item| [item['key'], item['key']] }), data: { features_target: 'kind' }, title: input_hint('feature_type'), aria: { describedby: 'hint_feature_type' } %>
+      <%= select_tag :feature_kind, options_for_select([['選択してください', '']] + DdbjMss::FeatureCatalog.features.map { |item| [item['key'], item['key']] }, form_value('feature_kind')), data: { features_target: 'kind' }, title: input_hint('feature_type'), aria: { describedby: 'hint_feature_type' } %>
       <button type="button" data-features-target="add" data-action="features#add" disabled>Featureを追加</button>
     </div>
     <%= input_help('feature_type') %>
     <p data-features-target="status" role="status">追加Featureなし（sourceのみ出力）</p>
-    <div data-features-target="list"></div>
+    <div data-features-target="list">
+      <% @form_state.fetch('features', []).each_with_index do |config, index| %>
+        <% definition = DdbjMss::FeatureCatalog.find(config['type']) %>
+        <% if definition %><%= render 'feature', definition: definition, feature_index: index, config: config %><% end %>
+      <% end %>
+    </div>
     <% DdbjMss::FeatureCatalog.features.each do |definition| %>
       <template data-features-target="template" data-kind="<%= definition['key'] %>"><%= render 'feature', definition: definition %></template>
     <% end %>
@@ -77,19 +89,19 @@
     <h2>4. 登録者情報（SUBMITTER・全配列共通）</h2>
     <p>登録者略記は <code>Example,T.</code> の形式で、カンマ直後に空白を入れません。複数名はセミコロンで区切ってください。</p>
     <div class="form-grid">
-      <% {ab_names: '登録者略記（複数可）',contact: '連絡担当者の氏名',email: 'メール',institute: '所属機関',department: '部局（任意）',country: '連絡先の国',state: '都道府県（任意）',city: '市区町村（任意）',street: '住所（任意）',zip: '郵便番号（任意）'}.each do |key, label| %>
-        <div><%= label_tag "submitter_#{key}", label %><%= text_field_tag "submitter[#{key}]", nil, id: "submitter_#{key}", required: %i[ab_names contact email institute country].include?(key), title: input_hint(key), aria: { describedby: "hint_submitter_#{key}" } %><%= input_help(key, id: "submitter_#{key}") %></div>
+      <% {ab_names: '登録者略記（複数可）',contact: '連絡担当者の氏名',email: 'メール',phone: '電話番号（任意）',institute: '所属機関',department: '部局（任意）',country: '連絡先の国',state: '都道府県（任意）',city: '市区町村（任意）',street: '住所（任意）',zip: '郵便番号（任意）'}.each do |key, label| %>
+        <div><%= label_tag "submitter_#{key}", label %><%= text_field_tag "submitter[#{key}]", form_value('submitter', key), id: "submitter_#{key}", required: %i[ab_names contact email institute country].include?(key), title: input_hint(key), aria: { describedby: "hint_submitter_#{key}" } %><%= input_help(key, id: "submitter_#{key}") %></div>
       <% end %>
     </div>
   </section>
   <section class="panel">
     <h2>5. 文献情報（REFERENCE・全配列共通）</h2>
     <div class="form-grid">
-      <div><%= label_tag 'reference_title', '論文タイトル（未発表でも必要）' %><%= text_field_tag 'reference[title]', nil, id: 'reference_title', required: true, title: input_hint('reference_title'), aria: { describedby: 'hint_reference_title' } %><%= input_help('reference_title') %></div>
-      <div><%= label_tag 'reference_ab_names', '著者略記（セミコロン区切り）' %><%= text_field_tag 'reference[ab_names]', nil, id: 'reference_ab_names', required: true, title: input_hint('ab_names'), aria: { describedby: 'hint_reference_ab_names' } %><%= input_help('ab_names', id: 'reference_ab_names') %></div>
-      <div><%= label_tag 'reference_status', '掲載状況' %><%= select_tag 'reference[status]', options_for_select([['未発表（Unpublished）','Unpublished'],['掲載決定（In press）','In press'],['掲載済み（Published）','Published']]), id: 'reference_status', title: input_hint('reference_status'), aria: { describedby: 'hint_reference_status' } %><%= input_help('reference_status') %></div>
+      <div><%= label_tag 'reference_title', '論文タイトル（未発表でも必要）' %><%= text_field_tag 'reference[title]', form_value('reference', 'title'), id: 'reference_title', required: true, title: input_hint('reference_title'), aria: { describedby: 'hint_reference_title' } %><%= input_help('reference_title') %></div>
+      <div><%= label_tag 'reference_ab_names', '著者略記（セミコロン区切り）' %><%= text_field_tag 'reference[ab_names]', form_value('reference', 'ab_names'), id: 'reference_ab_names', required: true, title: input_hint('ab_names'), aria: { describedby: 'hint_reference_ab_names' } %><%= input_help('ab_names', id: 'reference_ab_names') %></div>
+      <div><%= label_tag 'reference_status', '掲載状況' %><%= select_tag 'reference[status]', options_for_select([['未発表（Unpublished）','Unpublished'],['掲載決定（In press）','In press'],['掲載済み（Published）','Published']], form_value('reference', 'status', default: 'Unpublished')), id: 'reference_status', title: input_hint('reference_status'), aria: { describedby: 'hint_reference_status' } %><%= input_help('reference_status') %></div>
       <% {year: '出版年（任意）',journal: '誌名（掲載決定以上では必須）',volume: '巻（掲載済みで必須）',start_page: '開始ページ（掲載済みで必須）',end_page: '終了ページ（掲載済みで必須）'}.each do |key, label| %>
-        <div><%= label_tag "reference_#{key}", label %><%= text_field_tag "reference[#{key}]", nil, id: "reference_#{key}", title: input_hint(key), aria: { describedby: "hint_reference_#{key}" } %><%= input_help(key, id: "reference_#{key}") %></div>
+        <div><%= label_tag "reference_#{key}", label %><%= text_field_tag "reference[#{key}]", form_value('reference', key), id: "reference_#{key}", title: input_hint(key), aria: { describedby: "hint_reference_#{key}" } %><%= input_help(key, id: "reference_#{key}") %></div>
       <% end %>
     </div>
   </section>
@@ -97,7 +109,7 @@
     <h2>6. 公開予定日（COMMONのDATE・任意）</h2>
     <p>空欄なら公開保留日を出力せず、登録後の即時公開を希望する扱いです。</p>
     <%= label_tag :hold_date, '公開予定日（YYYYMMDD）' %>
-    <%= text_field_tag :hold_date, nil, maxlength: 8, inputmode: 'numeric', placeholder: '例 20271115', title: input_hint('hold_date'), aria: { describedby: 'hint_hold_date' } %>
+    <%= text_field_tag :hold_date, form_value('hold_date'), maxlength: 8, inputmode: 'numeric', placeholder: '例 20271115', title: input_hint('hold_date'), aria: { describedby: 'hint_hold_date' } %>
     <%= input_help('hold_date') %>
   </section>
   <div class="actions"><%= submit_tag '対応付けてMSSファイルを生成', class: 'primary', title: input_hint('export') %></div>

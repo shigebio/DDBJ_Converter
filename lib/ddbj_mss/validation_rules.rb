@@ -6,7 +6,7 @@ require 'json'
 module DdbjMss
   # BioSampleの共通項目を参考にしたMSS向けローカル検査。公式検証の代替ではない。
   class ValidationRules
-    VERSION = '2026-10-28'
+    VERSION = '2026-10-30'
     GEOGRAPHY = JSON.parse(File.read(File.join(__dir__, 'data', 'geography.json'))).freeze
     MISSING_REASONS = [
       'missing: lab stock', 'missing: synthetic construct', 'missing: human-identifiable',
@@ -23,6 +23,17 @@ module DdbjMss
 
     def initialize(today: Time.now.getlocal('+09:00').to_date)
       @today = today
+    end
+
+    # 年月日がすべて明示されたスラッシュ形式だけをISO形式へ整える。
+    # 不正な日付や曖昧な表記は変更せず、通常の検査でエラーにする。
+    def normalize_collection_date(value)
+      match = %r{\A([1-9]\d{3})/(\d{1,2})/(\d{1,2})\z}.match(value)
+      return value unless match
+      year, month, day = match.captures.map(&:to_i)
+      return value unless Date.valid_date?(year, month, day)
+
+      format('%04d-%02d-%02d', year, month, day)
     end
 
     # 値の補正や推測は行わない。呼出側がCSV行番号とフィールド名を付ける。
@@ -50,7 +61,7 @@ module DdbjMss
       when 'mol_type'
         errors << 'mol_type: 規定値から選択してください（例 genomic DNA）。rRNA遺伝子のDNAにもgenomic DNAを使用します' unless MOL_TYPES.include?(value)
       when 'organelle'
-        errors << 'organelle: 規定値から選択してください。核ゲノム由来の場合はこの項目を出力しません' unless ORGANELLES.include?(value)
+        errors << "organelle: #{value.inspect} は規定値ではありません。対応するCSV列を確認するか、固定値の候補（例 mitochondrion、plastid:chloroplast）から選択してください。核ゲノム由来は空欄または出力対象外にしてください" unless ORGANELLES.include?(value)
       when 'altitude'
         errors << 'altitude: 数値と半角空白とmで記載してください（例 -12.5 m）' unless value.match?(/\A-?\d+(?:\.\d+)? m\z/)
       when 'specimen_voucher', 'bio_material'

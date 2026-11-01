@@ -2,7 +2,6 @@ require "test_helper"
 require "tmpdir"
 require "tempfile"
 require "csv"
-require "digest"
 
 class SubmissionsTest < ActionDispatch::IntegrationTest
   setup do
@@ -30,7 +29,7 @@ class SubmissionsTest < ActionDispatch::IntegrationTest
     assert_redirected_to root_path
     post export_submissions_path
     assert_redirected_to root_path
-    get download_submission_path(filename: "manifest.tsv")
+    get download_submission_path(filename: "annotation.ann")
     assert_redirected_to root_path
   end
 
@@ -70,7 +69,7 @@ class SubmissionsTest < ActionDispatch::IntegrationTest
     assert_select "input[type=checkbox][checked]", count: 0
   end
 
-  test "101行を元の順序で検証し3種類の出力を保存できる" do
+  test "101行を元の順序で検証しANNとFASTAだけを保存できる" do
     upload(synthetic_csv(101))
     assert_redirected_to current_submission_path
     follow_redirect!
@@ -80,7 +79,7 @@ class SubmissionsTest < ActionDispatch::IntegrationTest
     post export_submissions_path, params: export_options
     assert_response :success
     assert_select "h2", text: "生成完了：101 配列"
-    assert_select "a[data-turbo=false]", count: 3
+    assert_select "a[data-turbo=false]", count: 2
 
     get download_submission_path(filename: "sequences.fasta")
     assert_response :success
@@ -97,13 +96,11 @@ class SubmissionsTest < ActionDispatch::IntegrationTest
     assert_equal 101, annotation.scan(/\trRNA\t<1\.\.>7\tproduct\t16S ribosomal RNA/).length
     refute_includes annotation, "\tisolate\t"
 
-    get download_submission_path(filename: "manifest.tsv")
-    assert_response :success
-    manifest = CSV.parse(response.body, headers: true, col_sep: "\t")
-    assert_equal 101, manifest.length
-    assert_equal((2..102).map(&:to_s), manifest.map { |row| row["csv_row"] })
-    assert_equal ["7"], manifest.map { |row| row["length"] }.uniq
-    assert_equal [Digest::SHA256.hexdigest("ACGTRYN")], manifest.map { |row| row["sha256"] }.uniq
+    assert_empty @import_root.glob('**/manifest.tsv')
+    # 旧バージョンのファイルが残っていてもダウンロードさせない。
+    File.write(@import_root.children.first.join('manifest.tsv'), 'legacy output')
+    get '/submissions/download/manifest.tsv'
+    assert_response :not_found
   end
 
   test "行のエラーを表示して部分出力しない" do
@@ -123,7 +120,7 @@ class SubmissionsTest < ActionDispatch::IntegrationTest
     post export_submissions_path, params: export_options.merge(features: { '0' => { type: 'INVALID_FEATURE' } })
     assert_response :unprocessable_entity
     assert_select ".errors li", text: /対応するFeature/
-    %w[annotation.ann sequences.fasta manifest.tsv].each do |filename|
+    %w[annotation.ann sequences.fasta].each do |filename|
       get download_submission_path(filename: filename)
       assert_response :not_found
     end
@@ -135,7 +132,7 @@ class SubmissionsTest < ActionDispatch::IntegrationTest
     assert_response :success
     other = open_session
     other.host! "localhost"
-    other.get download_submission_path(filename: "manifest.tsv")
+    other.get download_submission_path(filename: "annotation.ann")
     other.assert_redirected_to root_path
   end
 
@@ -160,8 +157,8 @@ class SubmissionsTest < ActionDispatch::IntegrationTest
       assert described_by.present?, control['name']
       assert_select "details[id=?] summary", described_by, text: '入力例・注意点'
     end
-    assert_select 'input[name=?]', 'mapping[organelle][value]' do |nodes|
-      assert nodes.first['value'].blank?
+    assert_select 'select[name=?] option[selected]', 'mapping[organelle][value]' do |nodes|
+      assert_equal '', nodes.first['value']
     end
     assert_select 'input[name=hold_date][title*="12月29日"]'
     assert_select 'input[name=?][title*="カンマ直後"]', 'submitter[ab_names]'
@@ -338,7 +335,182 @@ class SubmissionsTest < ActionDispatch::IntegrationTest
     ActionController::Base.allow_forgery_protection = previous
   end
 
+  test "エラー後の戻るリンクで入力と複数Featureを復元して再送信できる" do
+    upload(synthetic_csv(1))
+    options = export_options
+    options[:submitter][:ab_names] = 'Example, T.'
+    options[:submitter][:department] = 'Synthetic Department'
+    options[:reference][:title] = 'Synthetic <script>alert(1)</script> title'
+    options[:reference][:status] = 'In press'
+    options[:reference][:journal] = 'Example Journal'
+    options[:reference][:year] = '2026'
+    options[:hold_date] = '20301115'
+    options[:new_species] = 'no'
+    options[:feature_kind] = 'exon'
+    options[:mapping][:isolate] = { mode: 'column', column: 'isolate', enabled: '1', value: '' }
+    note = 'Synthetic note ' * 800
+    options[:features] = {
+      '4' => { type: 'CDS', location: { mode: 'constant', value: '<1..>7', column: '' },
+               qualifiers: { codon_start: { enabled: '1', mode: 'constant', value: '2', column: '' },
+                             note: { enabled: '1', mode: 'constant', value: note, column: '' } } },
+      '9' => { type: 'CDS', location: { mode: 'column', column: 'isolate', value: '' },
+               qualifiers: { gene: { enabled: '1', mode: 'constant', value: 'TEST', column: '' } } }
+    }
+    post export_submissions_path, params: options
+    assert_response :unprocessable_entity
+    link = css_select('a').find { |node| node.text.include?('入力内容を保持') }
+    assert link
+    get link['href']
+    assert_response :success
+    assert_select '[data-features-target=list] fieldset[data-feature-kind=CDS]', count: 2
+    assert_select '[data-features-target=list] fieldset[data-feature-index="0"]', count: 1
+    assert_select '[data-features-target=list] fieldset[data-feature-index="1"]', count: 1
+    expected = JSON.parse(options.to_json)
+    expected['features'] = expected['features'].values.each_with_index.to_h { |config, index| [index.to_s, config] }
+    assert_form_subset(expected, rendered_form_values)
+    assert_select 'form script', count: 0
+    assert_includes response.body, '&lt;script&gt;'
+
+    # 表示された値を再送信し、修正した箇所以外は変わらない。
+    corrected = rendered_form_values
+    corrected['submitter']['ab_names'] = 'Example,T.'
+    corrected['reference']['title'] = 'Synthetic corrected title'
+    post export_submissions_path, params: corrected
+    assert_response :success
+    get download_submission_path(filename: 'annotation.ann')
+    assert_response :success
+    assert_includes response.body, "\tcodon_start\t2\n"
+    assert_includes response.body, "\tnote\t#{note}\n"
+    assert_equal 2, response.body.scan("\tCDS\t").length
+
+    get '/submissions/download/form_state.json'
+    assert_response :not_found
+  end
+
+  test "空欄とチェック解除とFeature削除が前回の設定へ戻らない" do
+    upload(synthetic_csv(1))
+    options = export_options
+    options[:mapping][:isolate] = { mode: 'column', column: 'isolate', enabled: '1' }
+    options[:submitter][:department] = 'Example'
+    post export_submissions_path, params: options
+    assert_response :success
+    options.delete(:features)
+    options[:entry_column] = ''
+    options[:mapping][:isolate].delete(:enabled)
+    options[:mapping][:mol_type] = { mode: 'constant', value: '' }
+    options[:submitter][:department] = ''
+    post export_submissions_path, params: options
+    assert_response :unprocessable_entity
+    get current_submission_path
+    actual = rendered_form_values
+    assert_equal '', actual['entry_column']
+    assert_equal '', actual.dig('mapping', 'mol_type', 'value')
+    assert_equal '', actual.dig('submitter', 'department')
+    assert_nil actual.dig('mapping', 'isolate', 'enabled')
+    assert_nil actual['features']
+    assert_select '[data-features-target=list] fieldset', count: 0
+  end
+
+  test "フォームの保存はCSVとセッションごとに分離する" do
+    upload(synthetic_csv(1))
+    post export_submissions_path, params: export_options
+    other = open_session
+    other.host! 'localhost'
+    other.get current_submission_path
+    other.assert_redirected_to root_path
+
+    upload(synthetic_csv(1))
+    follow_redirect!
+    assert_response :success
+    assert_select 'input[name=?]', 'submitter[contact]' do |inputs|
+      assert inputs.first['value'].blank?
+    end
+    assert_select '[data-features-target=list] fieldset', count: 0
+  end
+
+  test "Feature用CSV保存のエラー後も共通情報と列設定を復元する" do
+    upload(synthetic_csv(1))
+    options = export_options.except(:features)
+    options[:reference][:title] = 'Keep this draft'
+    post feature_template_submissions_path, params: options
+    assert_response :unprocessable_entity
+    get current_submission_path
+    assert_form_subset(JSON.parse(options.to_json), rendered_form_values)
+  end
+
+  test "スラッシュ日付と定義文と電話番号を出力しフォームにも保持する" do
+    upload(synthetic_csv(1).sub('2026-01-01', '2024/9/18'))
+    follow_redirect!
+    assert_select 'input[name=?]', 'submitter[phone]'
+    assert_select 'input[name=?]', 'mapping[ff_definition][enabled]'
+    options = export_options
+    options[:submitter][:phone] = '81-00-0000-0000'
+    options[:mapping][:ff_definition] = { enabled: '1', mode: 'constant', value: '@@[organism]@@ synthetic DNA' }
+    post export_submissions_path, params: options
+    assert_response :success
+    assert_includes response.body, '2024/9/18 を 2024-09-18 に整形'
+    get download_submission_path(filename: 'annotation.ann')
+    assert_includes response.body, "\tcollection_date\t2024-09-18\n"
+    assert_includes response.body, "\tff_definition\t@@[organism]@@ synthetic DNA\n"
+    assert_includes response.body, "\tphone\t81-00-0000-0000\n"
+    get current_submission_path
+    assert_form_subset(JSON.parse(options.to_json), rendered_form_values)
+  end
+
+  test "source付きの列を正しく検出してorganelleの使用は利用者が選択する" do
+    upload("entry_id,sequence,source_organism,source_collection_date,source_geo_loc_name,source_mol_type,source_organelle\nA001,A,Synthetic organism,2024/9/18,Japan,genomic DNA,mitochondrion\n")
+    follow_redirect!
+    values = rendered_form_values
+    %w[organism collection_date geo_loc_name mol_type organelle].each do |key|
+      assert_equal "source_#{key}", values.dig('mapping', key, 'column')
+      assert_equal 'column', values.dig('mapping', key, 'mode')
+    end
+    assert_nil values.dig('mapping', 'organelle', 'enabled')
+    assert_select 'select[name=?] option[value=mitochondrion]', 'mapping[organelle][value]'
+    assert_select 'select[name=?] option', 'mapping[organelle][value]', count: DdbjMss::ValidationRules::ORGANELLES.length + 1
+  end
+
+  test "organelleを出力しない固定値と保存済みの不正値を保持する" do
+    upload(synthetic_csv(1))
+    options = export_options
+    options[:mapping][:organelle] = { enabled: '1', mode: 'constant', value: '' }
+    post export_submissions_path, params: options
+    assert_response :success
+    get download_submission_path(filename: 'annotation.ann')
+    refute_includes response.body, "\torganelle\t"
+    options[:mapping][:organelle][:value] = '<script>wrong</script>'
+    post export_submissions_path, params: options
+    assert_response :unprocessable_entity
+    get current_submission_path
+    assert_equal '<script>wrong</script>', rendered_form_values.dig('mapping', 'organelle', 'value')
+    assert_equal 'constant', rendered_form_values.dig('mapping', 'organelle', 'mode')
+    assert_select 'select[name=?] script', 'mapping[organelle][value]', count: 0
+  end
+
   private
+
+  # template内の未追加Featureを除き、ブラウザーが送信する値を組み立てる。
+  def rendered_form_values
+    pairs = css_select('form input, form select').filter_map do |node|
+      next if node.ancestors('template').any? || node['name'].blank?
+      next if %w[submit file].include?(node['type'])
+      next if node['type'] == 'checkbox' && !node.key?('checked')
+      value = if node.name == 'select'
+        (node.at_css('option[selected]') || node.at_css('option'))&.[]('value').to_s
+      else
+        node['value'].to_s
+      end
+      [node['name'], value]
+    end
+    Rack::Utils.parse_nested_query(URI.encode_www_form(pairs))
+  end
+
+  def assert_form_subset(expected, actual)
+    expected.each do |key, value|
+      assert actual.key?(key), "Missing form field: #{key}"
+      value.is_a?(Hash) ? assert_form_subset(value, actual.fetch(key)) : assert_equal(value, actual[key], key)
+    end
+  end
 
   # 配列・メタデータ・連絡先はすべて検証用の架空データ。
   def synthetic_csv(count)

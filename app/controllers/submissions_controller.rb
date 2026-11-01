@@ -2,14 +2,15 @@
 
 require 'securerandom'
 require 'fileutils'
+require 'json'
+require 'active_support/core_ext/file/atomic'
 require Rails.root.join('lib/ddbj_mss/builder').to_s
 
 class SubmissionsController < ApplicationController
   MAX_UPLOAD_BYTES = 20 * 1024 * 1024
   DOWNLOADABLE = {
     'annotation.ann' => 'text/plain; charset=utf-8',
-    'sequences.fasta' => 'text/plain; charset=utf-8',
-    'manifest.tsv' => 'text/tab-separated-values; charset=utf-8'
+    'sequences.fasta' => 'text/plain; charset=utf-8'
   }.freeze
 
   def new; end
@@ -40,6 +41,8 @@ class SubmissionsController < ApplicationController
     @csv = load_csv
     @fields = DdbjMss::Catalog.source_fields
     @detected = detect_defaults
+    path = import_directory.join('form_state.json')
+    @form_state = path.file? ? JSON.parse(File.read(path)) : {}
   rescue Errno::ENOENT
     redirect_to root_path, alert: 'CSVファイルを再アップロードしてください'
   end
@@ -48,22 +51,18 @@ class SubmissionsController < ApplicationController
     csv = load_csv
     # 再検証に失敗した際に、前回の出力を誤って保存させない。
     DOWNLOADABLE.each_key { |filename| FileUtils.rm_f(import_directory.join(filename)) }
-    mapping_params = params.fetch(:mapping, ActionController::Parameters.new)
-    mappings = DdbjMss::Catalog.source_fields.to_h do |field|
-      config = mapping_params.fetch(field.key, ActionController::Parameters.new)
-      [field.key, config.permit(:mode, :column, :value, :enabled).to_h]
-    end
+    form_state = save_form_state
     raise ArgumentError, 'Featureの設定画面が更新されました。CSVを読み込み直して対応付けてください' if params.key?(:feature)
     result = DdbjMss::Builder.new(
       csv: csv,
-      entry_column: params[:entry_column],
-      sequence_column: params[:sequence_column],
-      mappings: mappings,
-      submitter: params.fetch(:submitter, ActionController::Parameters.new).permit(:ab_names, :contact, :email, :institute, :department, :country, :state, :city, :street, :zip).to_h,
-      reference: params.fetch(:reference, ActionController::Parameters.new).permit(:title, :ab_names, :status, :year, :journal, :volume, :start_page, :end_page).to_h,
-      features: feature_configs,
-      hold_date: params[:hold_date],
-      new_species: params[:new_species].presence || 'unspecified'
+      entry_column: form_state['entry_column'],
+      sequence_column: form_state['sequence_column'],
+      mappings: form_state.fetch('mapping', {}),
+      submitter: form_state.fetch('submitter', {}),
+      reference: form_state.fetch('reference', {}),
+      features: form_state['features'],
+      hold_date: form_state['hold_date'],
+      new_species: form_state['new_species'].presence || 'unspecified'
     ).build
 
     @errors = result.errors
@@ -71,7 +70,6 @@ class SubmissionsController < ApplicationController
     if result.valid?
       File.binwrite(import_directory.join('annotation.ann'), result.annotation)
       File.binwrite(import_directory.join('sequences.fasta'), result.sequences)
-      File.binwrite(import_directory.join('manifest.tsv'), result.manifest)
       @count = csv.rows.length
     end
     render :result, status: result.valid? ? :ok : :unprocessable_entity
@@ -84,7 +82,8 @@ class SubmissionsController < ApplicationController
 
   def feature_template
     csv = load_csv
-    content = DdbjMss::FeatureMappings.new(feature_configs, csv.columns).csv_template(csv)
+    form_state = save_form_state
+    content = DdbjMss::FeatureMappings.new(form_state['features'], csv.columns).csv_template(csv)
     send_data content, type: 'text/csv; charset=utf-8', disposition: :attachment, filename: 'feature_columns.csv'
   rescue ArgumentError => e
     @errors, @warnings = [e.message], []
@@ -106,6 +105,21 @@ class SubmissionsController < ApplicationController
   end
 
   private
+
+  # Cookieへ入力値を載せず、読み込んだCSVと同じセッション専用ディレクトリへ保存する。
+  # 毎回置き換えるため、空欄・チェック解除・Feature削除も保持する。
+  def save_form_state
+    mappings = DdbjMss::Catalog.source_fields.to_h { |field| [field.key, %i[mode column value enabled]] }
+    state = params.permit(
+      :entry_column, :sequence_column, :hold_date, :new_species, :feature_kind,
+      mapping: mappings,
+      submitter: %i[ab_names contact email phone institute department country state city street zip],
+      reference: %i[title ab_names status year journal volume start_page end_page]
+    ).to_h
+    state['features'] = feature_configs
+    File.atomic_write(import_directory.join('form_state.json')) { |file| file.write(JSON.generate(state)) }
+    state
+  end
 
   def feature_configs
     raw = params[:features]
@@ -140,6 +154,10 @@ class SubmissionsController < ApplicationController
       'geo_loc_name' => %w[geo_loc_name locality location place],
       'isolate' => %w[isolate sample_id sample]
     }
+    # source_付きの明示的な列名も候補にする。任意項目の使用は自動で有効にしない。
+    DdbjMss::Catalog.source_fields.each do |field|
+      guessed[field.key] = ([field.key, "source_#{field.key}"] + guessed.fetch(field.key, [])).uniq
+    end
     guessed.transform_values do |candidates|
       candidates.find { |c| @csv.columns.include?(c) } || ''
     end
