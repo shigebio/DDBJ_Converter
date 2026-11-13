@@ -335,7 +335,7 @@ class SubmissionsTest < ActionDispatch::IntegrationTest
     ActionController::Base.allow_forgery_protection = previous
   end
 
-  test "エラー後の戻るリンクで入力と複数Featureを復元して再送信できる" do
+  test "エラー応答の同じフォームで入力と複数Featureを復元して再送信できる" do
     upload(synthetic_csv(1))
     options = export_options
     options[:submitter][:ab_names] = 'Example, T.'
@@ -358,10 +358,6 @@ class SubmissionsTest < ActionDispatch::IntegrationTest
     }
     post export_submissions_path, params: options
     assert_response :unprocessable_entity
-    link = css_select('a').find { |node| node.text.include?('入力内容を保持') }
-    assert link
-    get link['href']
-    assert_response :success
     assert_select '[data-features-target=list] fieldset[data-feature-kind=CDS]', count: 2
     assert_select '[data-features-target=list] fieldset[data-feature-index="0"]', count: 1
     assert_select '[data-features-target=list] fieldset[data-feature-index="1"]', count: 1
@@ -485,6 +481,141 @@ class SubmissionsTest < ActionDispatch::IntegrationTest
     assert_equal '<script>wrong</script>', rendered_form_values.dig('mapping', 'organelle', 'value')
     assert_equal 'constant', rendered_form_values.dig('mapping', 'organelle', 'mode')
     assert_select 'select[name=?] script', 'mapping[organelle][value]', count: 0
+  end
+
+  test "同画面のフォームに非同期送信と結果領域がある" do
+    upload(synthetic_csv(1))
+    follow_redirect!
+    assert_select 'form[data-controller~=validation][data-action*="submit->validation#submit"]'
+    assert_select '[data-validation-target=result][aria-live=polite]'
+  end
+
+  test "同画面のHTML応答でも入力を復元して修正できる" do
+    upload(synthetic_csv(1))
+    options = export_options
+    options[:submitter][:ab_names] = 'Example, T.'
+    post export_submissions_path, params: options
+    assert_response :unprocessable_entity
+    assert_select 'form[action=?]', export_submissions_path
+    assert_equal 'Example, T.', rendered_form_values.dig('submitter', 'ab_names')
+    assert_select '[data-validation-target=result] .errors'
+  end
+
+  test "同画面のJSONエラーは入力欄と値を示しフォームを置き換えない" do
+    upload(synthetic_csv(1))
+    options = export_options
+    options[:submitter][:ab_names] = 'Example, T.'
+    post export_submissions_path, params: options, headers: { 'Accept' => 'application/json' }
+    assert_response :unprocessable_entity
+    assert_equal 'application/json', response.media_type
+    body = response.parsed_body
+    refute body['valid']
+    issue = body.fetch('issues').find { |item| item['target'] == 'submitter[ab_names]' }
+    assert issue
+    assert_equal 'Example, T.', issue['value']
+    assert_nil issue['csv_row']
+    assert_includes body['html'], 'data-field-name="submitter[ab_names]"'
+    refute_includes body['html'], '<form'
+    assert_nil response.headers['Location']
+  end
+
+  test "同画面のCSVエラーは行ID項目と元の値を返す" do
+    upload(synthetic_csv(1).sub('2026-01-01', '2024/6/31'))
+    post export_submissions_path, params: export_options, headers: { 'Accept' => 'application/json' }
+    assert_response :unprocessable_entity
+    assert_equal 'application/json', response.media_type
+    issue = response.parsed_body.fetch('issues').find { |item| item['field'] == 'collection_date' }
+    assert_equal 2, issue['csv_row']
+    assert_equal 'SEQ001', issue['entry_id']
+    assert_equal '2024/6/31', issue['value']
+    assert_equal 'collection_date', issue['column']
+    assert_equal 'mapping[collection_date][column]', issue['target']
+  end
+
+  test "同画面のFeatureエラーは削除後の飛び番にも対応する" do
+    upload(synthetic_csv(1))
+    options = export_options
+    options[:features] = {
+      '4' => options[:features]['0'],
+      '9' => { type: 'misc_binding', location: { mode: 'constant', value: '1..7' },
+        qualifiers: { bound_moiety: { mode: 'column', column: '' } } }
+    }
+    post export_submissions_path, params: options, headers: { 'Accept' => 'application/json' }
+    assert_response :unprocessable_entity
+    assert_equal 'application/json', response.media_type
+    assert response.parsed_body.fetch('issues').any? { |item| item['target'] == 'features[9][qualifiers][bound_moiety][column]' }
+  end
+
+  test "同画面で警告だけなら生成し再検証のエラーでは旧出力を無効化する" do
+    upload(synthetic_csv(2))
+    post export_submissions_path, params: export_options, headers: { 'Accept' => 'application/json' }
+    assert_response :success
+    assert_equal 'application/json', response.media_type
+    body = response.parsed_body
+    assert body['valid']
+    assert_empty body['issues']
+    assert_includes body['html'], '自動統合はしません'
+    doc = Nokogiri::HTML.fragment(body['html'])
+    assert_equal 2, doc.css('a[download]').length
+    options = export_options
+    options[:mapping][:organelle] = { enabled: '1', mode: 'constant', value: '<script>bad</script>' }
+    post export_submissions_path, params: options, headers: { 'Accept' => 'application/json' }
+    assert_response :unprocessable_entity
+    refute_includes response.parsed_body['html'], '<script>'
+    assert_empty Nokogiri::HTML.fragment(response.parsed_body['html']).css('a[download]')
+    get download_submission_path(filename: 'annotation.ann')
+    assert_response :not_found
+    options[:mapping][:organelle][:value] = ''
+    post export_submissions_path, params: options, headers: { 'Accept' => 'application/json' }
+    assert_response :success
+    assert response.parsed_body['valid']
+  end
+
+  test "同画面でFeature用CSVの失敗とセッション切れを表示できる" do
+    upload(synthetic_csv(1))
+    post feature_template_submissions_path, params: export_options.except(:features), headers: { 'Accept' => 'application/json' }
+    assert_response :unprocessable_entity
+    assert_equal 'application/json', response.media_type
+    assert_includes response.parsed_body['html'], 'Feature'
+    other = open_session
+    other.host! 'localhost'
+    other.post export_submissions_path, headers: { 'Accept' => 'application/json' }
+    other.assert_response :conflict
+    assert_nil other.response.headers['Location']
+    assert_includes other.response.parsed_body['html'], '再アップロード'
+  end
+
+  test "同画面で空欄の必須項目をそれぞれ該当欄へ案内する" do
+    upload(synthetic_csv(1))
+    options = export_options
+    options[:submitter][:contact] = ''
+    options[:submitter][:email] = ''
+    options[:reference][:title] = ''
+    post export_submissions_path, params: options, headers: { 'Accept' => 'application/json' }
+    assert_response :unprocessable_entity
+    targets = response.parsed_body.fetch('issues').map { |issue| issue['target'] }
+    %w[submitter[contact] submitter[email] reference[title]].each { |name| assert_includes targets, name }
+  end
+
+  test "同画面のJSON送信にもCSRF保護を適用しFeature用CSVを保存できる" do
+    previous = ActionController::Base.allow_forgery_protection
+    ActionController::Base.allow_forgery_protection = true
+    get root_path
+    upload(synthetic_csv(1), authenticity_token: css_select('input[name=authenticity_token]').first['value'])
+    follow_redirect!
+    assert_select 'form[novalidate]'
+    token = css_select('input[name=authenticity_token]').first['value']
+    post export_submissions_path, params: export_options, headers: { 'Accept' => 'application/json' }
+    assert_response :unprocessable_entity
+    post export_submissions_path, params: export_options.merge(authenticity_token: token), headers: { 'Accept' => 'application/json' }
+    assert_response :success
+    assert response.parsed_body['valid']
+    post feature_template_submissions_path, params: export_options.merge(authenticity_token: token), headers: { 'Accept' => 'application/json' }
+    assert_response :success
+    assert_equal 'text/csv', response.media_type
+    assert_match(/attachment/, response.headers['Content-Disposition'])
+  ensure
+    ActionController::Base.allow_forgery_protection = previous
   end
 
   private

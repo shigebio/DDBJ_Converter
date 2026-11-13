@@ -17,7 +17,7 @@ CSVと出力の保存先はconfig.x.ddbj_import_root（標準: tmp/ddbj_mss_impo
 
 直接起動ではサーバーをループバックへバインドします。Composeではコンテナ内を0.0.0.0で待ち受け、ホストの公開先を127.0.0.1へ限定します。Hostヘッダーはlocalhostと127.0.0.1へ制限します。Rails標準のCSRF保護とERBのHTMLエスケープを利用します。マッピング・連絡先などのフォーム値はログから除外します。アップロードの上限は20 MBです。自動削除、公開ホスティング、公式Validator連携は未実装です。
 
-生成後の結果画面を通常のPOST応答として表示するため、生成フォームはTurboを無効化しています。ダウンロードリンクも通常のブラウザー遷移で扱います。サービス内に画面処理やHTTP依存を持ち込みません。
+生成フォームはStimulusのvalidation_controller.jsで非同期送信します。サーバーは同じ検証処理を実行し、JSONでエラー情報とエスケープ済みの結果HTMLを返します。フォームは置換せず、結果領域と欄の近くの説明だけを更新します。Feature追加・削除を含めて入力の変更を追跡し、送信後に編集された入力へ古い結果を表示しません。通常のHTML送信には、入力を復元したフォームを返します。CSRF保護はどちらにも適用します。Feature用CSVの正常応答は添付ファイルです。
 
 ## 検証と入力案内の分担
 
@@ -26,6 +26,7 @@ CSVと出力の保存先はconfig.x.ddbj_import_root（標準: tmp/ddbj_mss_impo
 - data/geography.json: 出典・確認日付きの国・地域・海洋名一覧。
 - builder.rb: 対応付け、行番号と列名を伴うエラー収集、MSS生成。エラーがあれば部分出力を返しません。
 - output_validator.rb: このアプリの生成形式について、5列構造、sourceの位置、ANNとFASTAのID順序・終端を再検査。任意の外部ANNを読み込む汎用Validatorではありません。
+- validation_feedback.rb: 検証メッセージをCSV行・ID・項目・元の入力値・フォーム欄へ関連付ける表示用アダプター。検査規則は変更しません。
 - guidance.rbとsubmissions_helper.rb: 入力例を一元管理し、title属性と展開可能な説明へ同じ内容を表示。
 
 BioSampleの規則はMSSに適用できる範囲で取り入れます。詳細は[VALIDATION_RULES.md](VALIDATION_RULES.md)を参照してください。

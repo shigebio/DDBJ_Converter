@@ -38,12 +38,14 @@ export default class extends Controller {
       if (candidate) select.value = candidate
     }
     this.listTarget.append(fragment)
+    this.element.dispatchEvent(new Event("change", { bubbles: true }))
     this.updateStatus()
     card.querySelector("button").focus()
   }
 
   remove(event) {
     event.currentTarget.closest(".feature-card").remove()
+    this.element.dispatchEvent(new Event("change", { bubbles: true }))
     this.updateStatus()
     this.addTarget.focus()
   }

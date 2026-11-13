@@ -1,0 +1,25 @@
+<% if @errors.present? %>
+  <section class="panel"><h2>出力中止：<%= @errors.length %> 件のエラー</h2>
+    <p class="caution">フォームの設定は下の入力欄で修正し、再検証してください。CSVの値は行番号・entry_id・項目名を確認して元CSVを修正します。不正な行を除外した部分出力は行いません。</p>
+    <ul class="errors">
+      <% (@issues || []).each do |issue| %>
+        <li>
+          <% if issue[:target].present? %>
+            <a href="#<%= issue[:target].gsub(/[^a-zA-Z0-9_-]+/, '_').delete_suffix('_') %>" data-field-name="<%= issue[:target] %>"><%= issue[:message] %></a>
+          <% else %><%= issue[:message] %><% end %>
+          <% if issue[:csv_row] %><div>CSV行: <%= issue[:csv_row] %> / entry_id: <%= issue[:entry_id] %> / 項目: <%= issue[:field] %><% if issue[:column].present? %> / 列: <%= issue[:column] %><% end %></div><% end %>
+          <% if issue.key?(:value) %><div>入力値: <code><%= issue[:value].empty? ? '（空欄）' : truncate(issue[:value], length: 200) %></code></div><% end %>
+        </li>
+      <% end %>
+    </ul>
+    <% if @errors.length > 150 %><p>残り <%= @errors.length - 150 %> 件は非表示です。修正後に再検証してください。</p><% end %>
+    <p><%= link_to 'CSVを読み込み直す', root_path %></p>
+  </section>
+<% elsif @count %>
+  <section class="panel"><h2>生成完了：<%= @count %> 配列</h2>
+    <p>ANNとFASTAを生成しました。codon_start・翻訳・読み枠・Locationの妥当性は判定していません。</p>
+    <p><%= link_to 'annotation.ann を保存', download_submission_path(filename: 'annotation.ann'), download: 'annotation.ann', data: { turbo: false } %></p>
+    <p><%= link_to 'sequences.fasta を保存', download_submission_path(filename: 'sequences.fasta'), download: 'sequences.fasta', data: { turbo: false } %></p>
+  </section>
+<% end %>
+<% if @warnings.present? %><section class="panel"><h2>要確認：<%= @warnings.length %> 件</h2><ul><% @warnings.first(100).each do |message| %><li><%= message %></li><% end %></ul><% if @warnings.length > 100 %><p>残り <%= @warnings.length - 100 %> 件は非表示です。</p><% end %></section><% end %>

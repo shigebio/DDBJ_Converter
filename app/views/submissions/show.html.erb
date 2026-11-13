@@ -12,7 +12,8 @@
 </section>
 
 <%# 同じフォームから生成とCSV列追加へ送信するため、両方に有効なCSRFトークンを使う。 %>
-<%= form_with url: export_submissions_path, method: :post, authenticity_token: form_authenticity_token, data: { turbo: false } do %>
+<%= form_with url: export_submissions_path, method: :post, html: { novalidate: true }, authenticity_token: form_authenticity_token, data: { turbo: false, controller: "validation", action: "submit->validation#submit input->validation#changed change->validation#changed click->validation#focusField" } do %>
+  <div data-validation-target="result" role="region" aria-label="検証結果" aria-live="polite" tabindex="-1"><%= render "feedback" %></div>
   <section class="panel">
     <h2>1. 配列とエントリIDのCSV列（必須）</h2>
     <div class="form-grid">
