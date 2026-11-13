@@ -47,7 +47,9 @@ bootstrapはRubyの版を確認し、Bundlerをlockfileの版にそろえ、gem�
 2. CSVの1行目から列名を自動認識し、プルダウンに追加します。プレビューを確認し、エントリIDと配列の列を選びます。列名の手入力やDDBJ項目名への変更は不要です。日本語の列名も選べます。
 3. source QualifierにCSV列または固定値を対応付けます。任意項目は明示的にチェックした場合だけ出力します。
 4. 必要なFeatureを追加し、LocationとQualifierをCSV列へ対応付けます。同じFeatureも複数追加できます。SUBMITTER / REFERENCE、必要な場合は公開保留日を入力します。
-5. 検証後にANNとFASTAの2種類のファイルを保存します。エラー時は「対応付け画面へ戻る（入力内容を保持）」で、列選択・Feature・共通情報を復元して修正できます。送信した内容を保存するため、空欄・チェック解除・Feature削除も反映します。新しいCSVを読み込むと設定は初期化します。
+5. 「対応付けてMSSファイルを生成」を押すと、同じ画面に検証結果を表示します。エラー一覧から該当欄へ移動でき、欄の近くにも説明を表示します。CSVの値のエラーは行番号・entry_id・項目・入力値を確認して元CSVを修正してください。成功時は同じ画面からANNとFASTAを保存できます。
+
+非同期送信では入力欄・追加したFeature・開閉状態を保持します。通信失敗時も入力を残し、送信中の二重操作を防ぎます。検証中または生成後に入力を編集すると、古い結果のダウンロード案内を消して再検証を促します。Feature用CSVも同じ画面から保存できます。JavaScriptが無効の場合は、入力を復元したフォームを再表示します。新しいCSVを読み込むと設定は初期化します。
 
 | 出力 | 内容 |
 | --- | --- |
@@ -95,6 +97,14 @@ bundle exec rails zeitwerk:check
 ~~~
 
 Railsテストは一時ディレクトリを分離して実行します。変換処理に加えて、101配列の出力順序、ANN・FASTAの保存、無効な入力、HTMLエスケープ、セッション分離、失敗した再生成の処理を検証します。
+
+画面側のDOMテスト（開発時のみNode.js 22が必要。アプリ起動には不要）:
+
+~~~bash
+cd test/javascript
+npm ci --ignore-scripts
+npm test
+~~~
 
 検証記録は [docs/VALIDATION.md](docs/VALIDATION.md)、設計は [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)、今後の作業は [docs/ROADMAP.md](docs/ROADMAP.md) を参照してください。
 

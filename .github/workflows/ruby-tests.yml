@@ -17,3 +17,16 @@ jobs:
           RAILS_ENV: test
       - run: bundle exec rails zeitwerk:check
       - run: bundle exec rails test
+  javascript:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: test/javascript/package-lock.json
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: test/javascript
+      - run: npm test
+        working-directory: test/javascript

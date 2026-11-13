@@ -30,3 +30,9 @@ code { font-size: 0.89em; }
 .feature-card { margin: 1rem 0; padding: 1rem; border: 1px solid #b8c6d8; border-radius: 6px; min-width: 0; }
 .feature-card legend { font-weight: bold; padding: 0 .5rem; }
 .feature-card button { margin-bottom: .5rem; }
+
+.field-error { color: #a42323; font-size: .88rem; margin: .35rem 0; max-width: 32rem; }
+[aria-invalid="true"] { border: 2px solid #a42323 !important; }
+[data-validation-target="result"]:empty { display: none; }
+.errors li { margin-bottom: .7rem; }
+.errors a { color: inherit; }

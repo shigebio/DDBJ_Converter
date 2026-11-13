@@ -5,6 +5,7 @@ require 'fileutils'
 require 'json'
 require 'active_support/core_ext/file/atomic'
 require Rails.root.join('lib/ddbj_mss/builder').to_s
+require Rails.root.join('lib/ddbj_mss/validation_feedback').to_s
 
 class SubmissionsController < ApplicationController
   MAX_UPLOAD_BYTES = 20 * 1024 * 1024
@@ -38,20 +39,16 @@ class SubmissionsController < ApplicationController
   end
 
   def show
-    @csv = load_csv
-    @fields = DdbjMss::Catalog.source_fields
-    @detected = detect_defaults
-    path = import_directory.join('form_state.json')
-    @form_state = path.file? ? JSON.parse(File.read(path)) : {}
+    prepare_form
   rescue Errno::ENOENT
     redirect_to root_path, alert: 'CSVファイルを再アップロードしてください'
   end
 
   def export
-    csv = load_csv
+    csv = @csv = load_csv
     # 再検証に失敗した際に、前回の出力を誤って保存させない。
     DOWNLOADABLE.each_key { |filename| FileUtils.rm_f(import_directory.join(filename)) }
-    form_state = save_form_state
+    form_state = @form_state = save_form_state
     raise ArgumentError, 'Featureの設定画面が更新されました。CSVを読み込み直して対応付けてください' if params.key?(:feature)
     result = DdbjMss::Builder.new(
       csv: csv,
@@ -72,24 +69,24 @@ class SubmissionsController < ApplicationController
       File.binwrite(import_directory.join('sequences.fasta'), result.sequences)
       @count = csv.rows.length
     end
-    render :result, status: result.valid? ? :ok : :unprocessable_entity
+    render_validation(result.valid? ? :ok : :unprocessable_entity)
   rescue ArgumentError => e
     @errors, @warnings = [e.message], []
-    render :result, status: :unprocessable_entity
+    render_validation(:unprocessable_entity)
   rescue Errno::ENOENT
-    redirect_to root_path, alert: 'CSVファイルを再アップロードしてください'
+    missing_csv_response()
   end
 
   def feature_template
-    csv = load_csv
-    form_state = save_form_state
+    csv = @csv = load_csv
+    form_state = @form_state = save_form_state
     content = DdbjMss::FeatureMappings.new(form_state['features'], csv.columns).csv_template(csv)
     send_data content, type: 'text/csv; charset=utf-8', disposition: :attachment, filename: 'feature_columns.csv'
   rescue ArgumentError => e
     @errors, @warnings = [e.message], []
-    render :result, status: :unprocessable_entity
+    render_validation(:unprocessable_entity)
   rescue Errno::ENOENT
-    redirect_to root_path, alert: 'CSVファイルを再アップロードしてください'
+    missing_csv_response()
   end
 
   def download
@@ -105,6 +102,39 @@ class SubmissionsController < ApplicationController
   end
 
   private
+
+  def prepare_form
+    @csv ||= load_csv
+    @fields = DdbjMss::Catalog.source_fields
+    @detected = detect_defaults
+    path = import_directory.join('form_state.json')
+    @form_state ||= path.file? ? JSON.parse(File.read(path)) : {}
+  end
+
+  def render_validation(status)
+    prepare_form
+    keys = params[:features].is_a?(ActionController::Parameters) ? params[:features].keys : nil
+    @issues = DdbjMss::ValidationFeedback.new(csv: @csv, state: @form_state,
+      feature_keys: request.format.json? ? keys : nil).call(@errors || [])
+    if request.format.json?
+      render json: { valid: @errors.blank?, issues: @issues,
+        html: render_to_string(partial: 'feedback', formats: [:html]) }, status: status
+    else
+      render :show, status: status
+    end
+  end
+
+  def missing_csv_response
+    if request.format.json?
+      @errors = ['CSVが見つかりません。入力内容は画面に保持しています。CSVを再アップロードしてください。']
+      @issues = @errors.map { |message| { message: message } }
+      @warnings = []
+      render json: { valid: false, issues: @issues,
+        html: render_to_string(partial: 'feedback', formats: [:html]) }, status: :conflict
+    else
+      redirect_to root_path, alert: 'CSVファイルを再アップロードしてください'
+    end
+  end
 
   # Cookieへ入力値を載せず、読み込んだCSVと同じセッション専用ディレクトリへ保存する。
   # 毎回置き換えるため、空欄・チェック解除・Feature削除も保持する。
